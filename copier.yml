@@ -46,21 +46,11 @@ dicom_stream:
   default: dicoms
   help: Stream holding the DICOMs converted by heudiconv
   when: "{{ kind == 'bids' }}"
-heuristic:
-  type: str
-  default: code/containers/TODO/heuristic.py
-  help: Heudiconv heuristic, a path inside the container collection
-  when: "{{ kind == 'bids' }}"
 physio_stream:
   type: str
   default: physio
   help: Stream holding physiological recordings converted by phys2bids (empty for none)
   when: "{{ kind == 'bids' }}"
-phys2bids_heuristic:
-  type: str
-  default: code/containers/TODO/phys2bids_heuristic.py
-  help: phys2bids heuristic, a path inside the container collection
-  when: "{{ kind == 'bids' and physio_stream }}"
 eyetrack_stream:
   type: str
   default: eyetracking
@@ -87,13 +77,6 @@ ephys_stream:
   default: ephys
   help: Stream holding MEG, EEG and iEEG recordings converted by MNE-BIDS (empty for none)
   when: "{{ kind == 'bids' }}"
-ephys_script:
-  type: str
-  default: code/containers/TODO/ephys_to_bids.py
-  help: >-
-    Script calling mne_bids.write_raw_bids for each recording (subject, session and
-    task from the file name, datatype from its content), a path inside the container collection
-  when: "{{ kind == 'bids' and ephys_stream }}"
 beh_stream:
   type: str
   default: beh
@@ -130,6 +113,6 @@ freesurfer_source:
   when: "{{ kind == 'qsirecon' }}"
 runner:
   type: str
-  default: TODO-runner
+  default: default-runner
   help: CI runner tag of the processing jobs
-  when: "{{ kind in ['fmriprep', 'smriprep', 'qsiprep', 'qsirecon'] }}"
+  when: "{{ kind in ['bids', 'fmriprep', 'smriprep', 'qsiprep', 'qsirecon'] }}"

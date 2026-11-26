@@ -383,7 +383,7 @@
             "data": {
               "kind": "fmriprep",
               "source": "bids",
-              "runner": "TODO-runner"
+              "runner": "preproc-runner"
             }
           },
           "path": "derivatives/fmriprep"
@@ -439,7 +439,7 @@
             "data": {
               "kind": "smriprep",
               "source": "bids",
-              "runner": "TODO-runner"
+              "runner": "preproc-runner"
             }
           },
           "path": "derivatives/smriprep"
@@ -496,7 +496,7 @@
               "kind": "qsiprep",
               "source": "bids",
               "output_resolution": "2",
-              "runner": "TODO-runner"
+              "runner": "preproc-runner"
             }
           },
           "path": "derivatives/qsiprep"
@@ -559,7 +559,7 @@
               "source": "qsiprep",
               "freesurfer_source": "smriprep",
               "recon_spec": "mrtrix_multishell_msmt_ACT-hsvs",
-              "runner": "TODO-runner"
+              "runner": "preproc-runner"
             }
           },
           "path": "derivatives/qsirecon"

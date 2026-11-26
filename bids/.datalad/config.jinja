@@ -22,7 +22,8 @@
 	faire-input = sourcedata/{{ dicom_stream }}/*/sub-{subject}/ses-{session}/*
 	faire-output = sub-{subject}/ses-{session}
 	faire-output = .heudiconv/{subject}/ses-{session}
-	faire-cmd = heudiconv --files {inputs} -o . -f {{ heuristic }} -s {subject} -ss {session} -c dcm2niix -b notop --overwrite
+	faire-cmd = code/containers/src/heudiconv/convert.py --input-path {inputs} --bids-path ./ --heuristics code/containers/src/heudiconv/heuristics_default.py
+	faire-runner = {{ runner }}
 {%- if physio_stream %}
 # Physiological recordings to BIDS, next to the BOLD runs heudiconv wrote.
 [datalad "containers.phys2bids"]
@@ -32,7 +33,8 @@
 	faire-input = sourcedata/{{ physio_stream }}/*/sub-{subject}/ses-{session}/*
 	faire-output = sub-{subject}/ses-{session}/func/*_physio.*
 	faire-after = heudiconv
-	faire-cmd = phys2bids -in {inputs} -outdir . -heur {{ phys2bids_heuristic }} -sub {subject} -ses {session}
+	faire-cmd = phys2bids -in {inputs} -outdir . -heur code/containers/src/phys2bids/heuristics.py -sub {subject} -ses {session}
+	faire-runner = {{ runner }}
 {%- endif %}
 {%- if eyetrack_stream %}
 # Eye-tracking recordings (EyeLink EDF) to BIDS.
@@ -44,6 +46,7 @@
 	faire-output = sub-{subject}/ses-{session}/func/*_recording-eye*_physio.*
 	faire-after = heudiconv
 	faire-cmd = eye2bids --input_file {inputs} --metadata_file {{ eye2bids_metadata }} --output_dir sub-{subject}/ses-{session}/func
+	faire-runner = {{ runner }}
 {%- endif %}
 {%- if mrs_stream %}
 # Raw MRS to NIfTI-MRS with a BIDS sidecar; the output names follow the input names.
@@ -54,6 +57,7 @@
 	faire-input = sourcedata/{{ mrs_stream }}/*/sub-{subject}/ses-{session}/*
 	faire-output = sub-{subject}/ses-{session}/mrs/*
 	faire-cmd = spec2nii {{ mrs_format }} -j -o sub-{subject}/ses-{session}/mrs {inputs}
+	faire-runner = {{ runner }}
 {%- endif %}
 {%- if ephys_stream %}
 # MEG, EEG and iEEG recordings of one stream to BIDS. The script writes only the session's
@@ -67,7 +71,8 @@
 	faire-output = sub-{subject}/ses-{session}/eeg
 	faire-output = sub-{subject}/ses-{session}/ieeg
 	faire-after = heudiconv
-	faire-cmd = python {{ ephys_script }} --bids-root . --subject {subject} --session {session} {inputs}
+	faire-cmd = mieeg2bids --regex '^S(?P<subject>\d+)/(?P<session>\d+)/(?P<task>[a-z]+)_raw\.fif$' --input {inputs} --output .
+	faire-runner = {{ runner }}
 {%- endif %}
 {%- if beh_stream %}
 # Behavioral recordings to BIDS: task events next to the BOLD runs heudiconv wrote, and tasks
@@ -81,6 +86,7 @@
 	faire-output = sub-{subject}/ses-{session}/beh
 	faire-after = heudiconv
 	faire-cmd = python {{ beh_script }} --bids-root . --subject {subject} --session {session} {inputs}
+	faire-runner = {{ runner }}
 {%- endif %}
 # Defacing of the anatomical images heudiconv wrote, in place.
 [datalad "containers.deface"]
@@ -91,6 +97,7 @@
 	faire-output = sub-{subject}/ses-{session}/anat
 	faire-after = heudiconv
 	faire-cmd = skullduggery {inputs}
+	faire-runner = {{ runner }}
 [datalad "containers.bids-validator"]
 	image = code/repronim_containers/images/bids/bids-validator--3.0.1.sif
 	cmdexec = apptainer exec -e {img} {cmd}
@@ -98,3 +105,4 @@
 	faire-stage = collection
 	faire-stage = release
 	faire-cmd = bids-validator .
+    faire-runner = {{ runner }}

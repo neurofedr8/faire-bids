@@ -44,7 +44,7 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "dicom-stream"
             }
@@ -86,7 +86,7 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "physio-stream"
             }
@@ -128,7 +128,7 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "eyetracking-stream"
             }
@@ -170,7 +170,7 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "mrs-stream"
             }
@@ -212,9 +212,51 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "ephys-stream"
+            }
+          }
+        },
+        "distribution": [
+          {
+            "title": "Site storage",
+            "data_access": "closed",
+            "access_url": "ria+file:///data/faire-ria-store",
+            "host": {
+              "title": "lab RIA store",
+              "url": "https://data.example.org"
+            },
+            "faire": {
+              "stage": "collection",
+              "wanted": "anything"
+            }
+          }
+        ]
+      },
+      {
+        "title": "Behavioral recordings",
+        "dataset_id": {
+          "identifier": "beh",
+          "type": "other"
+        },
+        "personal_data": "yes",
+        "sensitive_data": "yes",
+        "technical_resource": [
+          {
+            "name": "TODO stimulus presentation system",
+            "faire": {
+              "instrument_id": "TODObeh",
+              "site": "a"
+            }
+          }
+        ],
+        "faire": {
+          "template": {
+            "repository": "https://github.com/neurofedr8/faire-bids.git",
+            "version": "main",
+            "data": {
+              "kind": "beh-stream"
             }
           }
         },
@@ -267,19 +309,25 @@
             "identifier": "ephys",
             "type": "other",
             "relation_type": "IsDerivedFrom"
+          },
+          {
+            "identifier": "beh",
+            "type": "other",
+            "relation_type": "IsDerivedFrom"
           }
         ],
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "bids",
               "dicom_stream": "dicoms",
               "physio_stream": "physio",
               "eyetrack_stream": "eyetracking",
               "mrs_stream": "raw-mrs",
-              "ephys_stream": "ephys"
+              "ephys_stream": "ephys",
+              "beh_stream": "beh"
             }
           },
           "path": "rawbids"
@@ -331,7 +379,7 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "fmriprep",
               "source": "bids",
@@ -387,7 +435,7 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "smriprep",
               "source": "bids",
@@ -443,7 +491,7 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "qsiprep",
               "source": "bids",
@@ -505,7 +553,7 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "qsirecon",
               "source": "qsiprep",
@@ -556,7 +604,7 @@
         "faire": {
           "template": {
             "repository": "https://github.com/neurofedr8/faire-bids.git",
-            "version": "v0.1.0",
+            "version": "main",
             "data": {
               "kind": "bids-study"
             }

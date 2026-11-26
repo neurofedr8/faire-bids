@@ -8,8 +8,8 @@ _answers_file: .copier-answers.yml
 kind:
   type: str
   help: Dataset kind to render
-  choices: [dicom-stream, physio-stream, eyetracking-stream, mrs-stream, ephys-stream, bids, fmriprep, smriprep, qsiprep,
-            qsirecon, bids-study]
+  choices: [dicom-stream, physio-stream, eyetracking-stream, mrs-stream, ephys-stream, beh-stream, bids, fmriprep,
+            smriprep, qsiprep, qsirecon, bids-study]
 
 # --- streams (faire provides dataset_id, title, site, instrument_id, instance) ---
 # The placement must match the input patterns of the bids rules:
@@ -94,6 +94,18 @@ ephys_script:
     Script calling mne_bids.write_raw_bids for each recording (subject, session and
     task from the file name, datatype from its content), a path inside the container collection
   when: "{{ kind == 'bids' and ephys_stream }}"
+beh_stream:
+  type: str
+  default: beh
+  help: Stream holding behavioral recordings (task logs, responses) converted to BIDS events and beh files (empty for none)
+  when: "{{ kind == 'bids' }}"
+beh_script:
+  type: str
+  default: code/containers/TODO/beh_to_bids.py
+  help: >-
+    Script writing the session's `func/*_events.tsv` (next to the BOLD runs) and
+    `beh/*_beh.tsv` files from its behavioral recordings, a path inside the container collection
+  when: "{{ kind == 'bids' and beh_stream }}"
 
 # --- derivatives ---
 source:

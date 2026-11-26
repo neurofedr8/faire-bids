@@ -69,6 +69,19 @@
 	faire-after = heudiconv
 	faire-cmd = python {{ ephys_script }} --bids-root . --subject {subject} --session {session} {inputs}
 {%- endif %}
+{%- if beh_stream %}
+# Behavioral recordings to BIDS: task events next to the BOLD runs heudiconv wrote, and tasks
+# without imaging under beh/. The script writes only the session's files.
+[datalad "containers.beh2bids"]
+	image = code/containers/images/beh2bids.sif
+	cmdexec = apptainer exec -e {img} {cmd}
+	faire-sourcedata = {{ beh_stream }}
+	faire-input = sourcedata/{{ beh_stream }}/*/sub-{subject}/ses-{session}/*
+	faire-output = sub-{subject}/ses-{session}/func/*_events.*
+	faire-output = sub-{subject}/ses-{session}/beh
+	faire-after = heudiconv
+	faire-cmd = python {{ beh_script }} --bids-root . --subject {subject} --session {session} {inputs}
+{%- endif %}
 # Defacing of the anatomical images heudiconv wrote, in place.
 [datalad "containers.deface"]
 	image = code/containers/images/skullduggery.sif

@@ -18,6 +18,9 @@ session per pull request.
 {%- if ephys_stream %}
 | `mne-bids` | `{{ ephys_stream }}` | `sub-*/ses-*/{meg,eeg,ieeg}` |
 {%- endif %}
+{%- if beh_stream %}
+| `beh2bids` | `{{ beh_stream }}` | `sub-*/ses-*/func/*_events.*`, `sub-*/ses-*/beh` |
+{%- endif %}
 | `deface` | this dataset | `sub-*/ses-*/anat` (in place) |
 
 The bids-validator check blocks the merge of a session and the release.

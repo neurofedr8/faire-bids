@@ -1,0 +1,14 @@
+{
+  "ignore": [
+    {"code": "TSV_COLUMN_MISSING", "location": "**_scans.tsv"},
+    {"code": "TSV_ADDITIONAL_COLUMNS_UNDEFINED", "location": "**_scans.tsv"},
+    {"code": "TSV_COLUMN_MISSING", "location": "**_events.tsv"},
+    {"code": "SCANS_FILENAME_NOT_MATCH_DATASET"},
+    {"code": "FILE_READ", "location": "**_scans.tsv"},
+    {"code": "FILE_READ", "location": "**_events.tsv"}
+  ],
+  "warning": [
+    {"code": "SIDECAR_KEY_REQUIRED", "subCode": "Units"},
+    {"code": "REPETITION_TIME_AND_ACQUISITION_DURATION_MUTUALLY_EXCLUSIVE"}
+  ]
+}

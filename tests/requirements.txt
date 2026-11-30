@@ -1,0 +1,5 @@
+# Test requirements of the faire-bids templates; faire itself is installed separately.
+pytest
+pydicom>=3
+numpy
+mne

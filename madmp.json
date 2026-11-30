@@ -25,7 +25,7 @@
     },
     "dataset": [
       {
-        "title": "MRI scanner exports",
+        "title": "MRI dicoms",
         "dataset_id": {
           "identifier": "dicoms",
           "type": "other"

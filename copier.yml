@@ -84,7 +84,7 @@ beh_stream:
   when: "{{ kind == 'bids' }}"
 beh_script:
   type: str
-  default: code/containers/TODO/beh_to_bids.py
+  default: code/containers/src/beh2bids/beh_to_bids.py
   help: >-
     Script writing the session's `func/*_events.tsv` (next to the BOLD runs) and
     `beh/*_beh.tsv` files from its behavioral recordings, a path inside the container collection

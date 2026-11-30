@@ -11,3 +11,10 @@ __pycache__/
 /*_work/
 crash-*.pklz
 crash-*.txt
+
+# pybids layout index (rebuilt on demand)
+.pybids_cache/
+
+# skullduggery byproducts: registration transforms and masks are not raw BIDS files
+*_from-*_xfm.mat
+*_desc-deface_mask.nii.gz

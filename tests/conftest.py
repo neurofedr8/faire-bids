@@ -16,7 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 # Tests must not depend on the developer's git configuration.
 _GITCONFIG = Path(tempfile.mkdtemp(prefix="faire-bids-tests-")) / "gitconfig"
 _GITCONFIG.write_text("[user]\n\tname = faire-bids tests\n\temail = tests@example.org\n"
-                      "[init]\n\tdefaultBranch = main\n")
+                      "[init]\n\tdefaultBranch = main\n"
+                      # the container store resolves to a private address on the lab network
+                      f"[annex \"security\"]\n\tallowed-ip-addresses = "
+                      f"{os.environ.get('FAIRE_BIDS_TEST_ANNEX_IPS', '10.10.10.25')}\n")
 os.environ["GIT_CONFIG_GLOBAL"] = str(_GITCONFIG)
 os.environ["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"]
 
@@ -34,12 +37,19 @@ INSTRUMENTS = {"dicoms": DICOM_INSTRUMENT}
 VERSION = "HEAD"
 
 
-def study_dmp(root: Path, streams: tuple[str, ...] = STREAMS) -> dict:
+def study_dmp(root: Path, streams: tuple[str, ...] = STREAMS,
+              session_sets: list[list[str]] | None = None) -> dict:
     """The example ma-DMP restricted to the datasets of ``streams`` (plus study and bids), with
     storage under ``root`` and every template at this checkout's HEAD, uncommitted changes
     included."""
     covered = ("study", "bids", *streams)
     doc = json.loads((ROOT / "madmp.json").read_text())
+    if session_sets is not None:
+        doc["dmp"]["faire"]["session_sets"] = session_sets
+    else:  # the example's sets, restricted to the streams under test
+        kept = {tuple(s for s in names if s in streams)
+                for names in doc["dmp"]["faire"]["session_sets"]} - {()}
+        doc["dmp"]["faire"]["session_sets"] = [list(s) for s in sorted(kept)]
     datasets = [d for d in doc["dmp"]["dataset"] if d["dataset_id"]["identifier"] in covered]
     for d in datasets:
         ident = d["dataset_id"]["identifier"]

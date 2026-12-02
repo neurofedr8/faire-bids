@@ -28,27 +28,42 @@ pytestmark = [
 ]
 
 GROUP = "lab/study"
-SUBJECT, SESSION = "01", "01"
-SESSION_BRANCH = f"convert/subject-{SUBJECT}_session-{SESSION}"
+SUBJECT = "01"
+# Session of each stream: an ephys session is separate from the MRI session (unless EEG is
+# recorded in the scanner), so its stream is received as its own session.
+# FAIRE_BIDS_TEST_EPHYS_SESSION=01 puts it in the MRI session, as for simultaneous EEG-fMRI.
+STREAM_SESSION = {"dicoms": "01", "physio": "01", "beh": "01",
+                  "ephys": os.environ.get("FAIRE_BIDS_TEST_EPHYS_SESSION", "eeg1")}
 # Streams under test; FAIRE_BIDS_TEST_STREAMS=dicoms (comma separated) narrows the run.
 STREAMS = tuple(os.environ.get("FAIRE_BIDS_TEST_STREAMS", "dicoms,physio,ephys,beh").split(","))
+SESSIONS = sorted({STREAM_SESSION[s] for s in STREAMS})
 RULES = {"dicoms": ("heudiconv", "deface"), "physio": ("phys2bids",),
          "ephys": ("mieeg2bids",), "beh": ("beh2bids",)}
-S = "sub-01/ses-01"
-# Files each rule must have written in the session (glob patterns).
+
+
+def branch(session: str) -> str:
+    return f"convert/subject-{SUBJECT}_session-{session}"
+
+
+# Files each rule must have written in its session (glob patterns; SES is the session).
+S = "sub-01/ses-SES"
 OUTPUTS = {
-    "heudiconv": [f"{S}/anat/sub-01_ses-01_*T1w.nii.gz",
-                  f"{S}/func/sub-01_ses-01_task-{TASK}*_bold.nii.gz"],
-    "phys2bids": [f"{S}/func/sub-01_ses-01_task-{TASK}*_physio.tsv.gz"],
-    "mieeg2bids": [f"{S}/eeg/sub-01_ses-01_task-{TASK}*_eeg.*"],
-    "beh2bids": [f"{S}/func/sub-01_ses-01_task-{TASK}*_events.tsv",
-                 f"{S}/beh/sub-01_ses-01_task-{TASK_WITHOUT_BOLD}_beh.tsv"],
-    "deface": [f"{S}/anat/sub-01_ses-01_*T1w.nii.gz"],
+    "heudiconv": [f"{S}/anat/sub-01_ses-SES_*T1w.nii.gz",
+                  f"{S}/func/sub-01_ses-SES_task-{TASK}*_bold.nii.gz"],
+    "phys2bids": [f"{S}/func/sub-01_ses-SES_task-{TASK}*_physio.tsv.gz"],
+    "mieeg2bids": [f"{S}/eeg/sub-01_ses-SES_task-{TASK}*_eeg.*"],
+    "beh2bids": [f"{S}/func/sub-01_ses-SES_task-{TASK}*_events.tsv",
+                 f"{S}/beh/sub-01_ses-SES_task-{TASK_WITHOUT_BOLD}_beh.tsv"],
+    "deface": [f"{S}/anat/sub-01_ses-SES_*T1w.nii.gz"],
 }
-# Rules reading what heudiconv wrote (`faire-after = heudiconv`).
-AFTER_HEUDICONV = tuple(r for r in ("phys2bids", "beh2bids", "deface")
-                        if any(r in RULES[s] for s in STREAMS))
-OUTPUTS = {r: p for r, p in OUTPUTS.items() if any(r in RULES[s] for s in STREAMS)}
+
+
+def session_rules(session: str) -> dict[str, list[str]]:
+    """The rules of the streams received as ``session``, with their expected outputs."""
+    return {r: [p.replace("SES", session) for p in OUTPUTS[r]]
+            for s in STREAMS if STREAM_SESSION[s] == session for r in RULES[s]}
+
+
 MAX_WAVES = 5
 
 
@@ -85,14 +100,15 @@ def study(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def session(study) -> Path:
-    """The study initialised, one session indexed into each stream, and the session branch of
-    `rawbids` opened by the update task: a clone of that branch."""
+def sessions(study) -> dict[str, Path]:
+    """The study initialised, one session indexed into each stream, and the session branches
+    of `rawbids` opened by the update task: a clone of each branch."""
     from faire.plan import Plan
     from faire.project import Project
 
     root, platform = study
-    doc = study_dmp(root, STREAMS)
+    doc = study_dmp(root, STREAMS, [[s for s in STREAMS if STREAM_SESSION[s] == name]
+                                    for name in SESSIONS])
     dmp = root / "dmp.json"
     dmp.write_text(json.dumps(doc, indent=1))
     faire(root, "validate", str(dmp))
@@ -102,15 +118,16 @@ def session(study) -> Path:
 
     for stream in STREAMS:
         instance = project.plan.datasets[stream].instruments[0].instance
-        directory = received(root / "received", stream, SUBJECT, SESSION)
+        directory = received(root / "received", stream, SUBJECT, STREAM_SESSION[stream])
         faire(root, "index", str(project.path(f"sourcedata/{stream}/{instance}")),
               str(directory))
 
     base = checkout(platform, "rawbids", "base", root / "ci-base")
     faire(base, "run", "--task", "update")
-    sessions = git(base, "ls-remote", "--heads", "origin", "convert/*").split()[1::2]
-    assert sessions == [f"refs/heads/{SESSION_BRANCH}"], sessions
-    return checkout(platform, "rawbids", SESSION_BRANCH, root / "ci-session")
+    heads = git(base, "ls-remote", "--heads", "origin", "convert/*").split()[1::2]
+    assert sorted(heads) == [f"refs/heads/{branch(s)}" for s in SESSIONS], heads
+    return {s: checkout(platform, "rawbids", branch(s), root / f"ci-session-{s}")
+            for s in SESSIONS}
 
 
 def run_waves(work: Path) -> list[str]:
@@ -137,20 +154,23 @@ def run_waves(work: Path) -> list[str]:
     raise AssertionError(f"still tasks to run after {MAX_WAVES} waves; ran {ran}")
 
 
-def test_session_converted(study, session):
-    ran = run_waves(session)
-    for rule in AFTER_HEUDICONV:
-        assert ran.index(rule) > ran.index("heudiconv"), f"{rule} ran before heudiconv: {ran}"
-    assert sorted(ran) == sorted(OUTPUTS), ran
+@pytest.mark.parametrize("name", SESSIONS)
+def test_session_converted(study, sessions, name):
+    work, rules = sessions[name], session_rules(name)
+    ran = run_waves(work)
+    for rule in ("phys2bids", "beh2bids", "deface"):  # `faire-after = heudiconv`
+        if rule in rules and "heudiconv" in rules:
+            assert ran.index(rule) > ran.index("heudiconv"), f"{rule} ran before heudiconv: {ran}"
+    assert sorted(ran) == sorted(rules), ran
 
-    files = git(session, "ls-tree", "-r", "--name-only", "HEAD").split()
-    for rule, patterns in OUTPUTS.items():
+    files = git(work, "ls-tree", "-r", "--name-only", "HEAD").split()
+    for rule, patterns in rules.items():
         for pattern in patterns:
             assert any(fnmatch(f, pattern) for f in files), f"{rule} wrote no {pattern}"
 
     # the checks run in a fresh clone of the pushed branch, as a CI job has (files ignored by
     # git, such as tool byproducts, are not there)
     root, platform = study
-    fresh = checkout(platform, "rawbids", SESSION_BRANCH, root / "ci-checks")
+    fresh = checkout(platform, "rawbids", branch(name), root / f"ci-checks-{name}")
     checks = faire(fresh, "test", "--stage", "collection", check=False)
     assert checks.returncode == 0, f"collection checks failed:\n{checks.stdout}{checks.stderr}"

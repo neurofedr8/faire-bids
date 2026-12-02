@@ -23,7 +23,7 @@ DICOM_INSTRUMENT = "TrioTim35390"
 # any recording, as the rest task.
 TASK, TASK_WITHOUT_BOLD = "rest", "quiz"
 TR = 2.5  # seconds, of the sample BOLD series
-VOLUMES = 10  # BOLD volumes kept, to keep conversion fast
+VOLUMES = 9  # BOLD volumes kept, to keep conversion fast
 
 
 def item_name(subject: str, session: str) -> str:

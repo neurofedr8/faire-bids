@@ -21,6 +21,12 @@
       "sample_entities": [
         "subject",
         "session"
+      ],
+      "session_sets": [
+        ["dicoms", "physio", "beh"],
+        ["ephys", "physio", "beh"],
+        ["dicoms", "ephys", "physio", "beh"],
+        ["beh"]
       ]
     },
     "dataset": [

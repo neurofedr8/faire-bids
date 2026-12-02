@@ -65,25 +65,25 @@
 	image = code/containers/images/mieeg2bids.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ ephys_stream }}
-	faire-input = sourcedata/{{ ephys_stream }}/*/sub-{subject}/ses-{session}/*
+	faire-input = sourcedata/{{ ephys_stream }}/*/sub-{subject}/ses-{session}
 	faire-output = sub-{subject}/ses-{session}/meg
 	faire-output = sub-{subject}/ses-{session}/eeg
 	faire-output = sub-{subject}/ses-{session}/ieeg
-	faire-cmd = mieeg2bids --regex '^sub-(?P<subject>\\d+)/ses-(?P<session>\\d+)/(?P<task>[a-z]+)_raw\\.fif$' --input {inputs} --output .
+	faire-cmd = mieeg2bids convert --regex '^sub-(?P<subject>{subject})/ses-(?P<session>{session})/(?P<task>[a-z]+)_raw\\.fif$' {inputs}/../.. .
 	faire-runner = {{ runner }}
 {%- endif %}
 {%- if beh_stream %}
 # Behavioral recordings to BIDS: task events next to the BOLD runs heudiconv wrote, and tasks
 # without imaging under beh/. The script writes only the session's files.
 [datalad "containers.beh2bids"]
-	image = code/containers/images/heudiconv.sif
+	image = code/containers/images/phys2bids.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ beh_stream }}
-	faire-input = sourcedata/{{ beh_stream }}/*/sub-{subject}/ses-{session}/*
-	faire-output = sub-{subject}/ses-{session}/func/*_events.*
+	faire-input = sourcedata/{{ beh_stream }}/*/sub-{subject}/ses-{session}/
+	faire-output = sub-{subject}/ses-{session}/*/*_events.*
 	faire-output = sub-{subject}/ses-{session}/beh
 	faire-after = heudiconv
-	faire-cmd = python {{ beh_script }} --bids-root . --subject {subject} --session {session} {inputs}
+	faire-cmd = python ./code/containers/src/behavior/convert.py  --input-path {inputs} --bids-path ./
 	faire-runner = {{ runner }}
 {%- endif %}
 # Defacing of the anatomical images heudiconv wrote, in place.

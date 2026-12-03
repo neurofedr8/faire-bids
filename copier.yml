@@ -9,7 +9,7 @@ kind:
   type: str
   help: Dataset kind to render
   choices: [dicom-stream, physio-stream, eyetracking-stream, mrs-stream, ephys-stream, beh-stream, bids, fmriprep,
-            smriprep, qsiprep, qsirecon, bids-study]
+            smriprep, mriqc, qsiprep, qsirecon, bids-study]
 
 # --- streams (faire provides dataset_id, title, site, instrument_id, instance) ---
 # The placement must match the input patterns of the bids rules:
@@ -95,7 +95,7 @@ source:
   type: str
   default: "{{ 'qsiprep' if kind == 'qsirecon' else 'bids' }}"
   help: Identifier of the dataset this one is derived from
-  when: "{{ kind in ['fmriprep', 'smriprep', 'qsiprep', 'qsirecon'] }}"
+  when: "{{ kind in ['fmriprep', 'smriprep', 'mriqc', 'qsiprep', 'qsirecon'] }}"
 output_resolution:
   type: str
   default: "2"
@@ -115,4 +115,4 @@ runner:
   type: str
   default: default-runner
   help: CI runner tag of the processing jobs
-  when: "{{ kind in ['bids', 'fmriprep', 'smriprep', 'qsiprep', 'qsirecon'] }}"
+  when: "{{ kind in ['bids', 'fmriprep', 'smriprep', 'mriqc', 'qsiprep', 'qsirecon'] }}"

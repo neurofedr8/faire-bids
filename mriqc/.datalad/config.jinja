@@ -1,0 +1,31 @@
+# Commit dates must not disclose acquisition dates: faire fake-dates every commit and tag.
+[datalad]
+	fake-dates = true
+# ReproNim containers at a pinned release. To use another version of a tool, change `image`
+# to another image of this collection (and its version in dataset_description.json).
+[faire "collection.repronim"]
+	url = https://github.com/ReproNim/containers
+	path = code/containers
+	revision = 1.20260903.0
+# Image quality metrics and reports of one session. A preview dataset in the ma-DMP: it runs
+# while the session is under review in its source. Inputs are the session's images (every
+# pattern must match, so one pattern for all modalities): events or physio (.tsv, .tsv.gz)
+# added to the session do not run it again.
+[datalad "containers.mriqc"]
+	image = code/containers/images/bids/bids-mriqc--24.0.2.sif
+	cmdexec = code/containers/scripts/singularity_cmd run {img} {cmd}
+	faire-sourcedata = {{ source }}
+	faire-input = sourcedata/{{ source }}/dataset_description.json
+	faire-input = sourcedata/{{ source }}/sub-{subject}/ses-{session}/**/*.nii.gz
+	faire-output = sub-{subject}/ses-{session}
+	faire-output = sub-{subject}/figures
+	faire-output = sub-{subject}_ses-{session}_*.html
+	faire-runner = {{ runner }}
+	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-id {session} --no-sub --notrack -w /tmp/work
+[datalad "containers.bids-validator"]
+	image = code/containers/images/bids/bids-validator--3.0.1.sif
+	cmdexec = code/containers/scripts/singularity_cmd run {img} {cmd}
+	faire-check = blocking
+	faire-stage = collection
+	faire-stage = release
+	faire-cmd = .

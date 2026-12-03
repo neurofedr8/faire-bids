@@ -14,6 +14,7 @@ answer selects the template:
 | `bids` | raw BIDS from DICOM (heudiconv), physio (phys2bids), eye-tracking (eye2bids), MRS (spec2nii), MEG/EEG/iEEG (MNE-BIDS) and behavioral (study script) streams, defaced | shared conversion collection (TODO) | blocking |
 | `fmriprep` | fMRIPrep derivatives of `bids` | ReproNim | blocking |
 | `smriprep` | sMRIPrep derivatives of `bids` | ReproNim | blocking |
+| `mriqc` | MRIQC image quality metrics and reports of `bids`, a preview dataset (runs while a session is under review) | ReproNim | blocking |
 | `qsiprep` | QSIPrep derivatives of `bids` | ReproNim | blocking |
 | `qsirecon` | QSIRecon derivatives of `qsiprep` (and FreeSurfer of `smriprep`) | ReproNim | advisory |
 | `bids-study` | the BIDS [study dataset](https://bids-specification.readthedocs.io/en/stable/common-principles.html#study-dataset) (`DatasetType: study`) | none | none |
@@ -32,7 +33,9 @@ How the datasets of [`madmp-mri.json`](madmp-mri.json) and [`madmp-meg.json`](ma
 are linked and trigger each other. Solid arrows carry data, labelled with the command or the
 conversion tool (a rule of the receiving dataset); dotted arrows are pipelines triggered by a
 push. Each session is converted on its own branch `convert/<sample>` and reaches `dev` through
-review and `faire merge`.
+review and `faire merge`. MRIQC is a preview dataset (`"preview": true` in the ma-DMP): it
+processes a session as soon as the session settles in `rawbids`, so its reports inform that
+review, and merges once the `rawbids` session merged.
 
 ### MRI
 
@@ -56,11 +59,16 @@ flowchart TD
     subgraph smriprep ["derivatives/smriprep"]
         ssession["convert/#60;sample#62;"] -- "bids-validator, review, faire merge" --> sdev[dev]
     end
+    subgraph mriqc ["derivatives/mriqc (preview)"]
+        qsession["convert/#60;sample#62;"] -- "bids-validator, review, faire merge after rawbids" --> qdev[dev]
+    end
     rdev -. "merge: update opens sessions" .-> fsession & ssession
     rdev -- fMRIPrep --> fsession
     rdev -- sMRIPrep --> ssession
+    rsession -. "settled: update opens or updates the preview" .-> qsession
+    rsession -- MRIQC --> qsession
 
-    rdev & fdev & sdev -- faire release --> study[["study: rel/#60;version#62; → main, tagged"]]
+    rdev & fdev & sdev & qdev -- faire release --> study[["study: rel/#60;version#62; → main, tagged"]]
 ```
 
 ### MEG, EEG and iEEG
@@ -113,7 +121,7 @@ collection. Replace every
 `TODO` and `example.org` value, and drop the streams and derivatives the study does not
 have (with their answers and sources). Check it with `faire validate madmp.json`.
 Smaller starting points: [`madmp-mri.json`](madmp-mri.json) (DICOM and behavioral streams,
-raw BIDS, fMRIPrep and sMRIPrep) and [`madmp-meg.json`](madmp-meg.json) (electrophysiology and
+raw BIDS, fMRIPrep, sMRIPrep and MRIQC) and [`madmp-meg.json`](madmp-meg.json) (electrophysiology and
 behavioral streams, raw BIDS), each with the study dataset.
 
 Pin every dataset of the study to the same tag and select its kind:

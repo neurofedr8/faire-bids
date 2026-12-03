@@ -1,0 +1,10 @@
+# {{ title }}
+
+MRIQC 24.0.2 image quality metrics and reports of `{{ source }}` (in `sourcedata/{{ source }}`),
+computed by faire one session per pull request, with the image of the ReproNim containers in
+`code/containers`.
+
+- Declared `preview` in the ma-DMP: a session is processed while it is under review in
+  `{{ source }}`, so its reports inform that review. It merges once the source session merged.
+- Jobs run on runners tagged `{{ runner }}`.
+- The bids-validator check is blocking for the merge of a session and the release.

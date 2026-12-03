@@ -25,6 +25,24 @@ jobs:
           tags: faire-bids:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Run an image outside DataLad (troubleshooting)
+        # the heudiconv image of the conversion collection, run by Apptainer directly then through
+        # the collection's wrapper, as the bids rules run it; errors show in full here
+        continue-on-error: true
+        run: |
+          docker run --rm --privileged --entrypoint sh faire-bids:ci -c '
+            set -x
+            apptainer --version
+            ls -l /dev/loop* /dev/fuse || true
+            losetup -a || true
+            git config --global user.name ci && git config --global user.email ci@example.org
+            git config --global annex.security.allowed-ip-addresses 10.10.10.25
+            datalad clone https://git.cpipstudy.org/ni-dataops/bids-containers /tmp/containers
+            cd /tmp/containers
+            datalad get images/heudiconv.sif
+            ls -lL images/heudiconv.sif
+            apptainer --debug exec --no-home --cleanenv images/heudiconv.sif heudiconv --version
+            apptainer exec images/heudiconv.sif heudiconv --version'
       - name: Test
         # Apptainer in a container, as root: it mounts SIF images on loop devices, which only a
         # privileged container can attach

@@ -144,9 +144,14 @@ def run_waves(work: Path) -> list[str]:
             assert ready, f"tasks waiting on each other: {[t['id'] for t in pending]}"
             for task in ready:
                 result = faire(work, "run", "--task", task["id"], check=False)
+                # errors of the command (Apptainer's FATAL, the tool's ERROR logs) first, ahead
+                # of DataLad's traceback
+                errors = [line for line in result.stderr.splitlines()
+                          if line.lstrip().startswith(("FATAL", "ERROR", "CRITICAL"))]
                 assert result.returncode == 0, (
                     f"rule {task['rule']} failed on {task['sample']}:\n"
-                    f"{result.stdout}{result.stderr}")
+                    + "".join(f"  {line}\n" for line in errors)
+                    + f"full output:\n{result.stdout}{result.stderr}")
                 # a planned task must run (not end as no-inputs or up-to-date)
                 assert result.stdout.strip().endswith(": ran"), (
                     f"rule {task['rule']} did not run on {task['sample']}: {result.stdout}")

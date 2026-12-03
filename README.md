@@ -77,6 +77,7 @@ flowchart TD
 flowchart TD
     meg([MEG / EEG / iEEG system]) -- faire index --> ephys[(ephys)]
     taskpc([task computer]) -- faire index --> beh[(beh)]
+    scanner([MRI scanner]) -- "faire index (anatomical session)" --> dicoms[(dicoms)]
 
     subgraph rawbids [rawbids]
         direction TB
@@ -84,14 +85,24 @@ flowchart TD
     end
     ephys -. "push: update opens or updates the session" .-> rsession
     beh -. "push: update opens or updates the session" .-> rsession
+    dicoms -. "push: update opens or updates the session" .-> rsession
     ephys -- "mieeg2bids (MNE-BIDS)" --> rsession
     beh -- beh2bids --> rsession
+    dicoms -- "heudiconv, then deface (skullduggery)" --> rsession
 
-    rdev -- faire release --> study[["study: rel/#60;version#62; → main, tagged"]]
+    subgraph smriprep ["derivatives/smriprep"]
+        ssession["convert/#60;sample#62;"] -- "bids-validator, review, faire merge" --> sdev[dev]
+    end
+    rdev -. "merge: update opens sessions" .-> ssession
+    rdev -- sMRIPrep --> ssession
+
+    rdev & sdev -- faire release --> study[["study: rel/#60;version#62; → main, tagged"]]
 ```
 
 A session is complete when its streams match one of the plan's `session_sets`: in both files,
-an MRI or MEG session with its behavioral logs, or behavioral logs alone. An EEG session held
+an MRI or MEG session with its behavioral logs, or behavioral logs alone; in `madmp-meg.json`
+also an MRI session of DICOMs alone, the anatomical scan for source localization of the MEG
+data, which sMRIPrep processes. An EEG session held
 apart from the MRI session gets its own branch; EEG recorded in the scanner joins the MRI
 session, which needs a set holding both streams, as in [`madmp.json`](madmp.json).
 
@@ -121,8 +132,9 @@ collection. Replace every
 `TODO` and `example.org` value, and drop the streams and derivatives the study does not
 have (with their answers and sources). Check it with `faire validate madmp.json`.
 Smaller starting points: [`madmp-mri.json`](madmp-mri.json) (DICOM and behavioral streams,
-raw BIDS, fMRIPrep, sMRIPrep and MRIQC) and [`madmp-meg.json`](madmp-meg.json) (electrophysiology and
-behavioral streams, raw BIDS), each with the study dataset.
+raw BIDS, fMRIPrep, sMRIPrep and MRIQC) and [`madmp-meg.json`](madmp-meg.json)
+(electrophysiology, DICOM and behavioral streams, raw BIDS and sMRIPrep), each with the study
+dataset.
 
 Pin every dataset of the study to the same tag and select its kind:
 

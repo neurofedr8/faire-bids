@@ -9,6 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import faire  # noqa: F401  (drops DataLad progress updates from the captured logs)
+
 from sampledata import DICOM_INSTRUMENT
 
 ROOT = Path(__file__).resolve().parents[1]

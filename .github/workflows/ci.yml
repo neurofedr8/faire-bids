@@ -26,12 +26,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Test
-        # Apptainer in a container: mounts (SYS_ADMIN), FUSE for SIF images, and no seccomp or
-        # AppArmor profile blocking mount and user namespaces
+        # Apptainer in a container, as root: it mounts SIF images on loop devices, which only a
+        # privileged container can attach
         run: |
-          docker run --rm \
-            --cap-add SYS_ADMIN --device /dev/fuse \
-            --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+          docker run --rm --privileged \
             -v "$PWD:/work" -w /work --entrypoint sh faire-bids:ci -c '
               set -e
               git config --system --add safe.directory "*"

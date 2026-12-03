@@ -26,6 +26,67 @@ The study follows the BIDS study layout: raw BIDS at path `rawbids`, each deriva
 have no path in the superdataset; each derived dataset links them under its own
 `sourcedata/`.
 
+## Workflows
+
+How the datasets of [`madmp-mri.json`](madmp-mri.json) and [`madmp-meg.json`](madmp-meg.json)
+are linked and trigger each other. Solid arrows carry data, labelled with the command or the
+conversion tool (a rule of the receiving dataset); dotted arrows are pipelines triggered by a
+push. Each session is converted on its own branch `convert/<sample>` and reaches `dev` through
+review and `faire merge`.
+
+### MRI
+
+```mermaid
+flowchart TD
+    scanner([MRI scanner]) -- faire index --> dicoms[(dicoms)]
+    taskpc([task computer]) -- faire index --> beh[(beh)]
+
+    subgraph rawbids [rawbids]
+        direction TB
+        rsession["convert/#60;sample#62;"] -- "bids-validator, completeness, review, faire merge" --> rdev[dev]
+    end
+    dicoms -. "push: update opens or updates the session" .-> rsession
+    beh -. "push: update opens or updates the session" .-> rsession
+    dicoms -- "heudiconv, then deface (skullduggery)" --> rsession
+    beh -- "beh2bids (after heudiconv)" --> rsession
+
+    subgraph fmriprep ["derivatives/fmriprep"]
+        fsession["convert/#60;sample#62;"] -- "bids-validator, review, faire merge" --> fdev[dev]
+    end
+    subgraph smriprep ["derivatives/smriprep"]
+        ssession["convert/#60;sample#62;"] -- "bids-validator, review, faire merge" --> sdev[dev]
+    end
+    rdev -. "merge: update opens sessions" .-> fsession & ssession
+    rdev -- fMRIPrep --> fsession
+    rdev -- sMRIPrep --> ssession
+
+    rdev & fdev & sdev -- faire release --> study[["study: rel/#60;version#62; → main, tagged"]]
+```
+
+### MEG, EEG and iEEG
+
+```mermaid
+flowchart TD
+    meg([MEG / EEG / iEEG system]) -- faire index --> ephys[(ephys)]
+    taskpc([task computer]) -- faire index --> beh[(beh)]
+
+    subgraph rawbids [rawbids]
+        direction TB
+        rsession["convert/#60;sample#62;"] -- "bids-validator, completeness, review, faire merge" --> rdev[dev]
+    end
+    ephys -. "push: update opens or updates the session" .-> rsession
+    beh -. "push: update opens or updates the session" .-> rsession
+    ephys -- "mieeg2bids (MNE-BIDS)" --> rsession
+    beh -- beh2bids --> rsession
+
+    rdev -- faire release --> study[["study: rel/#60;version#62; → main, tagged"]]
+```
+
+A session is complete when its streams match one of the plan's `session_sets`: in both files,
+an MRI or MEG session with its behavioral logs, or behavioral logs alone. An EEG session held
+apart from the MRI session gets its own branch; EEG recorded in the scanner joins the MRI
+session, which needs a set holding both streams, as in [`madmp.json`](madmp.json).
+
 ## Streams
 
 `faire index <stream> <directory>` adds each top-level entry of the directory as one item,

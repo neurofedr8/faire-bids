@@ -5,9 +5,9 @@ import importlib.util
 import json
 
 import pytest
-from sampledata import DICOM_INSTRUMENT, has_dicoms, received
 
 from conftest import study_dmp
+from sampledata import DICOM_INSTRUMENT, has_dicoms, received
 
 KINDS = {"dicoms": "dicom-stream", "physio": "physio-stream", "ephys": "ephys-stream",
          "beh": "beh-stream"}
@@ -41,7 +41,6 @@ def test_sample_item(stream, tmp_path):
 
 def test_dmp_is_valid(tmp_path):
     from click.testing import CliRunner
-
     from faire.cli import main
 
     path = tmp_path / "dmp.json"

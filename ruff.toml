@@ -1,0 +1,8 @@
+line-length = 100
+src = ["tests"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[lint.isort]
+known-first-party = ["conftest", "sampledata"]

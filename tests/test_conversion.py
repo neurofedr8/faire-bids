@@ -18,9 +18,9 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 import pytest
-from sampledata import TASK, TASK_WITHOUT_BOLD, has_dicoms, received
 
 from conftest import study_dmp
+from sampledata import TASK, TASK_WITHOUT_BOLD, has_dicoms, received
 
 pytestmark = [
     pytest.mark.skipif(shutil.which("apptainer") is None, reason="needs Apptainer"),

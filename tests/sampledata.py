@@ -96,16 +96,17 @@ def ephys(dest: Path, subject: str, session: str) -> None:
 
 
 def beh(dest: Path, subject: str, session: str) -> None:
-    """CSV task logs: one of the BOLD task (events) and one of a task without imaging."""
+    """Task logs exported as BIDS tables, as the behavior converter imports them: events of
+    the BOLD task (replacing heudiconv's stub next to the run) and a task without imaging."""
     dest.mkdir(parents=True)
-    for task in (TASK, TASK_WITHOUT_BOLD):
-        name = f"{item_name(subject, session)}_task-{task}_beh.csv"
-        with (dest / name).open("w", newline="") as out:
-            writer = csv.writer(out)
+    prefix = item_name(subject, session)
+    rows = [[trial * 2.0, 1.0, "go" if trial % 2 else "stop",
+             f"{0.4 + trial / 10:.2f}" if trial % 2 else "n/a"] for trial in range(4)]
+    for task, suffix in ((TASK, "events"), (TASK_WITHOUT_BOLD, "beh")):
+        with (dest / f"{prefix}_task-{task}_{suffix}.tsv").open("w", newline="") as out:
+            writer = csv.writer(out, delimiter="\t", lineterminator="\n")
             writer.writerow(["onset", "duration", "trial_type", "response_time"])
-            for trial in range(4):
-                writer.writerow([trial * 2.0, 1.0, "go" if trial % 2 else "stop",
-                                 f"{0.4 + trial / 10:.2f}" if trial % 2 else ""])
+            writer.writerows(rows)
 
 
 STREAMS = {"dicoms": dicoms, "physio": physio, "ephys": ephys, "beh": beh}

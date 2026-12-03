@@ -79,7 +79,7 @@
 	image = code/containers/images/phys2bids.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ beh_stream }}
-	faire-input = sourcedata/{{ beh_stream }}/*/sub-{subject}/ses-{session}/
+	faire-input = sourcedata/{{ beh_stream }}/*/sub-{subject}/ses-{session}
 	faire-output = sub-{subject}/ses-{session}/*/*_events.*
 	faire-output = sub-{subject}/ses-{session}/beh
 	faire-after = heudiconv

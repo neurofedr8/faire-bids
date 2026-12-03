@@ -147,6 +147,9 @@ def run_waves(work: Path) -> list[str]:
                 assert result.returncode == 0, (
                     f"rule {task['rule']} failed on {task['sample']}:\n"
                     f"{result.stdout}{result.stderr}")
+                # a planned task must run (not end as no-inputs or up-to-date)
+                assert result.stdout.strip().endswith(": ran"), (
+                    f"rule {task['rule']} did not run on {task['sample']}: {result.stdout}")
                 ran.append(task["rule"])
                 done.add(task["id"])
                 pending.remove(task)

@@ -51,6 +51,9 @@ eye-tracking, raw MRS, electrophysiology and behavioral streams, raw BIDS, the f
 collection. Replace every
 `TODO` and `example.org` value, and drop the streams and derivatives the study does not
 have (with their answers and sources). Check it with `faire validate madmp.json`.
+Smaller starting points: [`madmp-mri.json`](madmp-mri.json) (DICOM and behavioral streams,
+raw BIDS, fMRIPrep and sMRIPrep) and [`madmp-meg.json`](madmp-meg.json) (electrophysiology and
+behavioral streams, raw BIDS), each with the study dataset.
 
 Pin every dataset of the study to the same tag and select its kind:
 

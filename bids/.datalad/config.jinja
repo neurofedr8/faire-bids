@@ -99,6 +99,37 @@
 	faire-after = heudiconv
 	faire-cmd = ./ --participant-label {subject} --session-label {session}
 	faire-runner = {{ runner }}
+{%- if dicom_stream or ephys_stream %}
+# Protocol compliance (forbids): after each merge into `pilot`, `forbids init` learns the
+# expected series and sidecar values per scanner from the accepted pilots; faire proposes its
+# output (.forbids) to `base` as a draft pull request, to edit there if needed. Once merged,
+# each session is validated against it. A regular session (first subject on a new scanner) can
+# be used as pilot with its manual `use-as-pilot` job. forbids knows the anat, func, dwi, swi,
+# fmap, eeg and meg datatypes only.
+[datalad "containers.forbids-init"]
+	image = code/containers/images/forbids.sif
+	cmdexec = apptainer exec -e {img} {cmd}
+	faire-propose = .forbids
+	faire-cmd = forbids init .
+	faire-runner = {{ runner }}
+# Not planned before .forbids is merged, nor on sessions without sidecars of those datatypes;
+# advisory on pilot sessions. Sidecars are in git: no annexed content is fetched.
+[datalad "containers.forbids"]
+	image = code/containers/images/forbids.sif
+	cmdexec = apptainer exec -e {img} {cmd}
+	faire-check = blocking
+	faire-stage = collection
+	faire-config = .forbids
+	faire-input = sub-{subject}/ses-{session}/anat/*.json
+	faire-input = sub-{subject}/ses-{session}/func/*.json
+	faire-input = sub-{subject}/ses-{session}/dwi/*.json
+	faire-input = sub-{subject}/ses-{session}/swi/*.json
+	faire-input = sub-{subject}/ses-{session}/fmap/*.json
+	faire-input = sub-{subject}/ses-{session}/eeg/*.json
+	faire-input = sub-{subject}/ses-{session}/meg/*.json
+	faire-cmd = forbids validate . --participant-label {subject} --session-label {session}
+	faire-runner = {{ runner }}
+{%- endif %}
 # First pass on the git part only: no annexed content is fetched, so NIfTI headers and
 # annexed tsv files are not read.
 [datalad "containers.bids-validator"]

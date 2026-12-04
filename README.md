@@ -11,7 +11,7 @@ answer selects the template:
 | `mrs-stream` | raw MRS files, one folder per session | none | none |
 | `ephys-stream` | MEG, EEG and iEEG recordings of any mix, one folder per session | none | none |
 | `beh-stream` | behavioral recordings (task logs, responses), one folder per session | none | none |
-| `bids` | raw BIDS from DICOM (heudiconv), physio (phys2bids), eye-tracking (eye2bids), MRS (spec2nii), MEG/EEG/iEEG (MNE-BIDS) and behavioral (study script) streams, defaced | shared conversion collection (TODO) | blocking |
+| `bids` | raw BIDS from DICOM (heudiconv), physio (phys2bids), eye-tracking (eye2bids), MRS (spec2nii), MEG/EEG/iEEG (MNE-BIDS) and behavioral (study script) streams, defaced; protocol compliance learned from pilots (forbids) | shared conversion collection (TODO) | blocking |
 | `fmriprep` | fMRIPrep derivatives of `bids` | ReproNim | blocking |
 | `smriprep` | sMRIPrep derivatives of `bids` | ReproNim | blocking |
 | `mriqc` | MRIQC image quality metrics and reports of `bids`, a preview dataset (runs while a session is under review) | ReproNim | blocking |
@@ -36,6 +36,16 @@ push. Each session is converted on its own branch `convert/<sample>` and reaches
 review and `faire merge`. MRIQC is a preview dataset (`"preview": true` in the ma-DMP): it
 processes a session as soon as the session settles in `rawbids`, so its reports inform that
 review, and merges once the `rawbids` session merged.
+
+Protocol compliance: with a DICOM or electrophysiology stream, `rawbids` checks each session
+with [forbids](https://github.com/UNFmontreal/forbids) against a configuration learned from
+the pilots. Each merge into `pilot` runs `forbids init`, whose output (`.forbids/`) faire
+proposes to `base` as a draft pull request; edit it there (tolerances, optional series) before
+merging, and later proposals keep those edits. The `forbids` check is not planned until that
+configuration is merged. When no pilot session exists for a scanner, a reviewer runs the
+manual `use-as-pilot` job on a regular session: it is merged into `pilot`, stays open, and is
+checked again once the proposal is merged. forbids knows the anat, func, dwi, swi, fmap, eeg
+and meg datatypes only.
 
 ### MRI
 
@@ -162,8 +172,9 @@ leave the physio, eye-tracking, MRS, electrophysiology or behavioral stream empt
 ## Before a first release
 
 - `bids/.datalad/config`: URL and revision of the shared conversion collection, image paths
-  of heudiconv, phys2bids, eye2bids, spec2nii, mne-bids, beh2bids, bids-validator and the defacing tool, and the
-  defacing command.
+  of heudiconv, phys2bids, eye2bids, spec2nii, mne-bids, beh2bids, forbids, bids-validator and the defacing tool,
+  and the defacing command. `images/forbids.sif` is built by that collection's CI from
+  `recipes/forbids.def` (a pinned PyPI release).
 - Default heuristics (`heuristic`, `phys2bids_heuristic`, `eye2bids_metadata`, `ephys_script`, `beh_script`) in
   that collection.
 

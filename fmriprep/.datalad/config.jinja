@@ -20,7 +20,7 @@
 	faire-output = sub-{subject}_ses-{session}*.html
 	faire-output = sourcedata/freesurfer/sub-{subject}_ses-{session}
 	faire-runner = {{ runner }}
-	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-label {session} --subject-anatomical-reference sessionwise --skip-bids-validation --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
+	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-label {session} --subject-anatomical-reference first-lex --level resampling --skip-bids-validation --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
 [datalad "containers.bids-validator"]
 	image = code/containers/images/bids/bids-validator--3.0.1.sif
 	cmdexec = code/containers/scripts/singularity_cmd run {img} {cmd}

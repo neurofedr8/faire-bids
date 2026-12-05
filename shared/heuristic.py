@@ -28,30 +28,44 @@ def _clean(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9-]", "", str(value))
 
 
+def _needed_tags() -> list[str]:
+    """DICOM tags the heuristic reads, per its settings."""
+    tags = []
+    if CONFIG.get("entities_from", "name") == "dicom":
+        tags.append(CONFIG["dicom_entities_tag"])
+    if CONFIG["instrument_from"] == "dicom":
+        tags += re.findall(r"{(\w+)}", CONFIG["dicom_instrument_format"])
+    return tags
+
+
 @functools.cache
 def _dicom_header(item: Path):
-    """Header of the item's first readable DICOM file (pixel data not read)."""
+    """Header of the item's first DICOM file carrying every needed tag (pixel data not read).
+
+    Files that are not DICOM, and DICOM files lacking a needed tag (DICOMDIR, reports,
+    secondary captures), are skipped.
+    """
     try:
         import pydicom
     except ImportError as exc:
         raise RuntimeError("reading DICOM headers needs pydicom where `faire index` runs") from exc
+    tags = _needed_tags()
     files = [item] if item.is_file() else sorted(p for p in item.rglob("*") if p.is_file())
     for path in files:
         try:
-            return pydicom.dcmread(path, stop_before_pixels=True)
+            header = pydicom.dcmread(path, stop_before_pixels=True)
         except Exception:  # not a DICOM file
             continue
-    raise ValueError(f"{item.name!r} holds no readable DICOM file")
+        if all(str(getattr(header, tag, "") or "").strip() for tag in tags):
+            return header
+    raise ValueError(f"{item.name!r} holds no DICOM file with the tags {', '.join(tags)}")
 
 
 def _identifier(item: Path) -> str:
     """What `item_pattern` is matched against."""
     if CONFIG.get("entities_from", "name") == "dicom":
         tag = CONFIG["dicom_entities_tag"]
-        value = getattr(_dicom_header(item), tag, None)
-        if value is None or not str(value).strip():
-            raise ValueError(f"{item.name!r}: DICOM tag {tag} is empty or missing")
-        return str(value).strip()
+        return str(getattr(_dicom_header(item), tag)).strip()
     return item.name
 
 

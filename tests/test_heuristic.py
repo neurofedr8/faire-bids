@@ -49,8 +49,8 @@ def test_dmp_is_valid(tmp_path):
     assert result.exit_code == 0, result.output
 
 
-def _dicom_item(path, patient_name):
-    """A one-file item whose header carries ``patient_name`` (no pixel data)."""
+def _dicom_file(path, **fields):
+    """A DICOM file (no pixel data) with header ``fields``."""
     from pydicom.dataset import Dataset, FileMetaDataset
     from pydicom.uid import ExplicitVRLittleEndian, generate_uid
 
@@ -62,11 +62,20 @@ def _dicom_item(path, patient_name):
     ds.file_meta = meta
     ds.SOPClassUID = meta.MediaStorageSOPClassUID
     ds.SOPInstanceUID = meta.MediaStorageSOPInstanceUID
-    ds.PatientName = patient_name
-    ds.ManufacturerModelName, ds.DeviceSerialNumber = "Prisma_fit", "166001"
+    for name, value in fields.items():
+        setattr(ds, name, value)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ds.save_as(path, enforce_file_format=True)
+
+
+def _dicom_item(path, patient_name):
+    """An item whose first files are not usable: a text file and a DICOM file without the
+    patient or scanner tags (like a DICOMDIR), then the image header carrying ``patient_name``."""
     path.mkdir(parents=True)
-    (path / "notes.txt").write_text("not a DICOM file")
-    ds.save_as(path / "1.dcm", enforce_file_format=True)
+    (path / "0_notes.txt").write_text("not a DICOM file")
+    _dicom_file(path / "DICOMDIR")
+    _dicom_file(path / "series" / "1.dcm", PatientName=patient_name,
+                ManufacturerModelName="Prisma_fit", DeviceSerialNumber="166001")
     return path
 
 
@@ -97,3 +106,14 @@ def test_entities_from_name(tmp_path):
     heuristic = load_heuristic(rendered)
     item = _dicom_item(tmp_path / "in" / "sub-04_ses-1", "ANON^SUBJECT")
     assert heuristic.entities(item) == {"subject": "04", "session": "1"}
+
+
+def test_no_dicom_with_tags(tmp_path):
+    from conftest import render
+
+    heuristic = load_heuristic(render("dicom-stream", tmp_path / "rendered"))
+    item = tmp_path / "in" / "sub-01_ses-01"
+    item.mkdir(parents=True)
+    _dicom_file(item / "DICOMDIR")
+    with pytest.raises(ValueError, match="no DICOM file with the tags PatientName"):
+        heuristic.entities(item)

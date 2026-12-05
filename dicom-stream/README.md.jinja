@@ -4,7 +4,7 @@ DICOM exports from instrument `{{ instrument_id }}` at site `{{ site }}`, stream
 of the study. `faire index {{ dataset_id }} <directory>` adds received items with the
 heuristic in `.faire/heuristic.py`:
 
-- one item per top-level entry, {% if entities_from == 'dicom' %}whose DICOM tag `{{ dicom_entities_tag }}` reads{% else %}named{% endif %} like `{{ item_pattern }}`;
+- one item per top-level entry (with `--item`, the directory itself, e.g. the folder `storescp` wrote for a study), {% if entities_from == 'dicom' %}whose DICOM tag `{{ dicom_entities_tag }}` reads{% else %}named{% endif %} like `{{ item_pattern }}`;
 - placed at `{{ place_format }}`, one folder of DICOM files per session;
 - instrument {% if instrument_from == 'dicom' %}read from the DICOM headers as `{{ dicom_instrument_format }}`{% elif instrument_from == 'name' %}from the `instrument` group of the name{% else %}always `{{ instrument_id }}` (single-instrument stream){% endif %}.
 

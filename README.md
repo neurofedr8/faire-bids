@@ -122,8 +122,12 @@ session, which needs a set holding both streams, as in [`madmp.json`](madmp.json
 using `.faire/heuristic.py` (static, `shared/heuristic.py`), configured by `.faire/heuristic.yml`, rendered
 from these answers:
 
-- `item_pattern`: regex on the item name; its named groups are the sample entities, plus
-  optional `instrument` and `pilot`. Default: `sub-<subject>_ses-<session>[_pilot]`.
+- `item_pattern`: regex on the item's identifier; its named groups are the sample entities,
+  plus optional `instrument` and `pilot`. Default: `sub-<subject>_ses-<session>[_pilot]`.
+- `entities_from`: the identifier `item_pattern` matches: `dicom` (default for
+  `dicom-stream`; the value of DICOM tag `dicom_entities_tag`, default `PatientName`, in the
+  item's first DICOM file, needs `pydicom` where indexing runs) or `name` (default otherwise;
+  the item name).
 - `instrument_from`: `dicom` (default for `dicom-stream`; formats `dicom_instrument_format`,
   default `{ManufacturerModelName}{DeviceSerialNumber}`, needs `pydicom` where indexing
   runs), `name` (the `instrument` group), or `single` (default otherwise; the stream's only

@@ -1,5 +1,9 @@
 # Settings of .faire/heuristic.py, rendered from the template answers (see that file).
 item_pattern: '{{ item_pattern | replace("'", "''") }}'
+entities_from: {{ entities_from }}
+{%- if entities_from == 'dicom' %}
+dicom_entities_tag: '{{ dicom_entities_tag }}'
+{%- endif %}
 instrument_from: {{ instrument_from }}
 {%- if instrument_from == 'dicom' %}
 dicom_instrument_format: '{{ dicom_instrument_format | replace("'", "''") }}'

@@ -18,9 +18,22 @@ item_pattern:
   type: str
   default: 'sub-(?P<subject>[A-Za-z0-9]+)_ses-(?P<session>[A-Za-z0-9]+)(?P<pilot>_pilot)?'
   help: >-
-    Regex matching the name of a received item; named groups are the sample entities,
-    plus optional `instrument` and `pilot`
+    Regex matching the identifier of a received item (see entities_from); named groups are
+    the sample entities, plus optional `instrument` and `pilot`
   when: "{{ kind.endswith('-stream') }}"
+entities_from:
+  type: str
+  default: "{{ 'dicom' if kind == 'dicom-stream' else 'name' }}"
+  choices: [dicom, name]
+  help: >-
+    What item_pattern is matched against: a DICOM tag of the item's first DICOM file, or the
+    item name
+  when: "{{ kind.endswith('-stream') }}"
+dicom_entities_tag:
+  type: str
+  default: PatientName
+  help: DICOM tag (keyword) whose value item_pattern must match
+  when: "{{ kind.endswith('-stream') and entities_from == 'dicom' }}"
 instrument_from:
   type: str
   default: "{{ 'dicom' if kind == 'dicom-stream' else 'single' }}"

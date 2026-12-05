@@ -3,13 +3,16 @@
 Each top-level entry of the received directory is one item (a session folder or file).
 Settings come from `heuristic.yml` next to this file, rendered from the template answers:
 
-- `item_pattern`: regex the item name must fully match; its named groups are the sample
-  entities of the ma-DMP, plus optional `instrument` and `pilot` groups;
+- `item_pattern`: regex the item's identifier must fully match; its named groups are the
+  sample entities of the ma-DMP, plus optional `instrument` and `pilot` groups;
+- `entities_from`: identifier matched by `item_pattern`: `name` (the item name) or `dicom`
+  (the value of DICOM tag `dicom_entities_tag` in the item's first readable DICOM file);
 - `instrument_from`: `dicom` (DICOM headers, formatted with `dicom_instrument_format`),
   `name` (the `instrument` group) or `single` (always `single_instrument`);
 - `place_format`: path of the item in the stream instance, formatted with its entities.
 """
 
+import functools
 import re
 from pathlib import Path
 
@@ -20,34 +23,53 @@ ITEM_PATTERN = re.compile(CONFIG["item_pattern"])
 NOT_ENTITIES = ("instrument", "pilot")
 
 
-def _match(item: Path) -> re.Match:
-    match = ITEM_PATTERN.fullmatch(item.name)
-    if match is None:
-        raise ValueError(f"{item.name!r} does not match {ITEM_PATTERN.pattern!r}")
-    return match
-
-
 def _clean(value: str) -> str:
     """Identifier-safe value: letters, digits and '-' only."""
     return re.sub(r"[^A-Za-z0-9-]", "", str(value))
 
 
-def _dicom_instrument(item: Path) -> str:
+@functools.cache
+def _dicom_header(item: Path):
+    """Header of the item's first readable DICOM file (pixel data not read)."""
     try:
         import pydicom
     except ImportError as exc:
-        raise RuntimeError("instrument_from=dicom needs pydicom where `faire index` runs") from exc
-    template = CONFIG["dicom_instrument_format"]
+        raise RuntimeError("reading DICOM headers needs pydicom where `faire index` runs") from exc
     files = [item] if item.is_file() else sorted(p for p in item.rglob("*") if p.is_file())
     for path in files:
         try:
-            header = pydicom.dcmread(path, stop_before_pixels=True)
+            return pydicom.dcmread(path, stop_before_pixels=True)
         except Exception:  # not a DICOM file
             continue
-        fields = {name: _clean(getattr(header, name, ""))
-                  for name in re.findall(r"{(\w+)}", template)}
-        return template.format(**fields)
     raise ValueError(f"{item.name!r} holds no readable DICOM file")
+
+
+def _identifier(item: Path) -> str:
+    """What `item_pattern` is matched against."""
+    if CONFIG.get("entities_from", "name") == "dicom":
+        tag = CONFIG["dicom_entities_tag"]
+        value = getattr(_dicom_header(item), tag, None)
+        if value is None or not str(value).strip():
+            raise ValueError(f"{item.name!r}: DICOM tag {tag} is empty or missing")
+        return str(value).strip()
+    return item.name
+
+
+def _match(item: Path) -> re.Match:
+    identifier = _identifier(item)
+    match = ITEM_PATTERN.fullmatch(identifier)
+    if match is None:
+        where = "" if identifier == item.name else f" ({item.name})"
+        raise ValueError(f"{identifier!r}{where} does not match {ITEM_PATTERN.pattern!r}")
+    return match
+
+
+def _dicom_instrument(item: Path) -> str:
+    template = CONFIG["dicom_instrument_format"]
+    header = _dicom_header(item)
+    fields = {name: _clean(getattr(header, name, ""))
+              for name in re.findall(r"{(\w+)}", template)}
+    return template.format(**fields)
 
 
 def instrument(item: Path) -> str:

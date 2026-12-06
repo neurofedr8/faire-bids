@@ -1,1 +1,7 @@
-../../shared/stream-datalad-config
+# Commit dates must not disclose acquisition dates: faire fake-dates every commit and tag.
+[datalad]
+	fake-dates = true
+# Each session is its own dataset, stored as one tar (see faire's docs/lifecycle.md, Indexing).
+[faire "index"]
+	subdatasets = true
+	archive = true

@@ -20,6 +20,9 @@
 	faire-output = sub-{subject}/ses-{session}
 	faire-output = sub-{subject}/figures
 	faire-output = sub-{subject}_ses-{session}_*.html
+	faire-artifact = sub-{subject}_ses-{session}_*.html
+	faire-artifact = sub-{subject}/figures
+	faire-report = sub-{subject}_ses-{session}_*.html
 	faire-runner = {{ runner }}
 	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-id {session} --no-sub --notrack -w /tmp/work
 [datalad "containers.bids-validator"]

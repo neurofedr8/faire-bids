@@ -24,6 +24,10 @@
 	faire-output = sub-{subject}/ses-{session}
 	faire-output = derivatives/*/sub-{subject}/ses-{session}
 	faire-output = derivatives/*/sub-{subject}_ses-{session}*.html
+	faire-artifact = derivatives/*/sub-{subject}_ses-{session}*.html
+	faire-artifact = derivatives/*/sub-{subject}/figures
+	faire-artifact = derivatives/*/sub-{subject}/ses-{session}/figures
+	faire-report = derivatives/*/sub-{subject}_ses-{session}*.html
 	faire-runner = {{ runner }}
 	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-id {session} --input-type qsiprep --recon-spec {{ recon_spec }}{% if freesurfer_source %} --fs-subjects-dir sourcedata/{{ freesurfer_source }}/sourcedata/freesurfer{% endif %} --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
 # Reconstruction outputs are only partly covered by BIDS-Derivatives: advisory.

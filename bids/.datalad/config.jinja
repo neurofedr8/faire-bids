@@ -97,7 +97,11 @@
 	faire-output = sub-{subject}/ses-{session}/anat/*.nii.gz
 	faire-output = sub-{subject}/ses-{session}/anat
 	faire-after = heudiconv
-	faire-cmd = ./ --participant-label {subject} --session-label {session}
+	faire-cmd = ./ --participant-label {subject} --session-label {session} --report-dir work/reports
+	faire-artifact = work/reports/sub-{subject}*.html
+	faire-artifact = work/reports/sub-{subject}/figures
+	faire-artifact = work/reports/sub-{subject}/ses-{session}/figures
+	faire-report = work/reports/sub-{subject}*.html
 	faire-runner = {{ runner }}
 {%- if dicom_stream or ephys_stream %}
 # Protocol compliance (forbids): after each merge into `pilot`, `forbids init` learns the

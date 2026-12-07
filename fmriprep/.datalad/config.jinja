@@ -18,6 +18,9 @@
 	faire-input = sourcedata/{{ source }}/sub-{subject}/ses-{session}/func/*_bold.nii.gz
 	faire-output = sub-{subject}/ses-{session}
 	faire-output = sub-{subject}_ses-{session}*.html
+	faire-artifact = sub-{subject}_ses-{session}*.html
+	faire-artifact = sub-{subject}/figures
+	faire-report = sub-{subject}_ses-{session}*.html
 	faire-output = sourcedata/freesurfer/sub-{subject}_ses-{session}
 	faire-runner = {{ runner }}
 	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-label {session} --subject-anatomical-reference first-lex --level resampling --skip-bids-validation --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack

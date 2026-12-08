@@ -143,4 +143,17 @@
 	faire-stage = collection
 	faire-stage = release
 	faire-cmd = --ignoreNiftiHeaders --config .faire/bids-validator.json .
-    faire-runner = {{ runner }}
+	faire-runner = {{ runner }}
+# Second pass, only once the first passed: fetches the annexed content (events and scans
+# tsv files, NIfTI headers) and validates with .faire/bids-validator-full.json, which no longer
+# ignores missing or unreadable events files. A session converted before its behavior arrived
+# thus cannot be merged without the events its functional data need.
+[datalad "containers.bids-validator-full"]
+	image = code/repronim_containers/images/bids/bids-validator--3.0.1.sif
+	cmdexec = apptainer run -e {img} {cmd}
+	faire-check = blocking
+	faire-stage = collection
+	faire-after = bids-validator
+	faire-input = sub-{subject}/ses-{session}/**
+	faire-cmd = --config .faire/bids-validator-full.json .
+	faire-runner = {{ runner }}

@@ -138,6 +138,97 @@ from these answers:
 
 Instrument identifiers in the ma-DMP must be what the heuristic returns.
 
+## ma-DMP entities used
+
+The entities of the ma-DMP schema that the example DMPs fill, with the `faire` extension
+fields. Only the fields faire reads are listed; one `dataset` is a stream or a BIDS dataset
+(its `faire.template.data.kind` tells which).
+
+```mermaid
+erDiagram
+    DMP ||--|| CONTACT : has
+    DMP ||--|| DMP_ID : "identified by"
+    DMP ||--|| FAIRE_DMP : extends
+    DMP ||--|{ DATASET : describes
+    CONTACT ||--|| CONTACT_ID : "identified by"
+    DATASET ||--|| DATASET_ID : "identified by"
+    DATASET ||--o{ RELATED_IDENTIFIER : "derived from"
+    DATASET ||--o{ TECHNICAL_RESOURCE : "acquired on"
+    DATASET ||--|{ DISTRIBUTION : "stored in"
+    DATASET ||--|| FAIRE_DATASET : extends
+    DISTRIBUTION ||--|| HOST : "hosted by"
+    DISTRIBUTION ||--|| FAIRE_DISTRIBUTION : extends
+    TECHNICAL_RESOURCE ||--|| FAIRE_RESOURCE : extends
+    FAIRE_DATASET ||--|| TEMPLATE : "built from"
+
+    DMP {
+        string title
+        string language
+        string created
+        string modified
+        string ethical_issues_exist
+    }
+    CONTACT {
+        string name
+        string mbox
+    }
+    DMP_ID {
+        string identifier
+        string type
+    }
+    CONTACT_ID {
+        string identifier
+        string type
+    }
+    FAIRE_DMP {
+        list sample_entities "subject, session"
+        list session_sets "streams acquired together"
+    }
+    DATASET {
+        string title
+        string personal_data
+        string sensitive_data
+    }
+    DATASET_ID {
+        string identifier "dataset name"
+        string type
+    }
+    RELATED_IDENTIFIER {
+        string identifier "source dataset"
+        string relation_type "IsDerivedFrom"
+        string type
+    }
+    TECHNICAL_RESOURCE {
+        string name
+    }
+    FAIRE_RESOURCE {
+        string instrument_id
+        string site
+    }
+    DISTRIBUTION {
+        string title
+        string data_access
+        string access_url
+    }
+    HOST {
+        string title
+        string url
+    }
+    FAIRE_DISTRIBUTION {
+        string stage "collection, accepted, release"
+        string wanted
+    }
+    FAIRE_DATASET {
+        string path
+        bool preview
+    }
+    TEMPLATE {
+        string repository
+        string version
+        object data "kind, runner, *_stream, source, ..."
+    }
+```
+
 ## Use from a ma-DMP
 
 [`madmp.json`](madmp.json) is a starting ma-DMP for a whole study: DICOM, physio,

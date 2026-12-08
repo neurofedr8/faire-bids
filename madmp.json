@@ -348,21 +348,8 @@
               "url": "https://data.example.org"
             },
             "faire": {
-              "stage": "collection",
+              "stage": ["collection", "accepted"],
               "wanted": "anything"
-            }
-          },
-          {
-            "title": "Shared storage",
-            "data_access": "closed",
-            "access_url": "ria+file:///data/faire-ria-store",
-            "host": {
-              "title": "lab RIA store",
-              "url": "https://data.example.org"
-            },
-            "faire": {
-              "stage": "accepted",
-              "wanted": "not metadata=distribution-restrictions=*"
             }
           }
         ]
@@ -404,21 +391,8 @@
               "url": "https://data.example.org"
             },
             "faire": {
-              "stage": "collection",
+              "stage": ["collection", "accepted"],
               "wanted": "anything"
-            }
-          },
-          {
-            "title": "Shared storage",
-            "data_access": "closed",
-            "access_url": "ria+file:///data/faire-ria-store",
-            "host": {
-              "title": "lab RIA store",
-              "url": "https://data.example.org"
-            },
-            "faire": {
-              "stage": "accepted",
-              "wanted": "not metadata=distribution-restrictions=*"
             }
           }
         ]
@@ -460,21 +434,8 @@
               "url": "https://data.example.org"
             },
             "faire": {
-              "stage": "collection",
+              "stage": ["collection", "accepted"],
               "wanted": "anything"
-            }
-          },
-          {
-            "title": "Shared storage",
-            "data_access": "closed",
-            "access_url": "ria+file:///data/faire-ria-store",
-            "host": {
-              "title": "lab RIA store",
-              "url": "https://data.example.org"
-            },
-            "faire": {
-              "stage": "accepted",
-              "wanted": "not metadata=distribution-restrictions=*"
             }
           }
         ]
@@ -517,21 +478,8 @@
               "url": "https://data.example.org"
             },
             "faire": {
-              "stage": "collection",
+              "stage": ["collection", "accepted"],
               "wanted": "anything"
-            }
-          },
-          {
-            "title": "Shared storage",
-            "data_access": "closed",
-            "access_url": "ria+file:///data/faire-ria-store",
-            "host": {
-              "title": "lab RIA store",
-              "url": "https://data.example.org"
-            },
-            "faire": {
-              "stage": "accepted",
-              "wanted": "not metadata=distribution-restrictions=*"
             }
           }
         ]
@@ -574,21 +522,8 @@
               "url": "https://data.example.org"
             },
             "faire": {
-              "stage": "collection",
+              "stage": ["collection", "accepted"],
               "wanted": "anything"
-            }
-          },
-          {
-            "title": "Shared storage",
-            "data_access": "closed",
-            "access_url": "ria+file:///data/faire-ria-store",
-            "host": {
-              "title": "lab RIA store",
-              "url": "https://data.example.org"
-            },
-            "faire": {
-              "stage": "accepted",
-              "wanted": "not metadata=distribution-restrictions=*"
             }
           }
         ]
@@ -637,21 +572,8 @@
               "url": "https://data.example.org"
             },
             "faire": {
-              "stage": "collection",
+              "stage": ["collection", "accepted"],
               "wanted": "anything"
-            }
-          },
-          {
-            "title": "Shared storage",
-            "data_access": "closed",
-            "access_url": "ria+file:///data/faire-ria-store",
-            "host": {
-              "title": "lab RIA store",
-              "url": "https://data.example.org"
-            },
-            "faire": {
-              "stage": "accepted",
-              "wanted": "not metadata=distribution-restrictions=*"
             }
           }
         ]

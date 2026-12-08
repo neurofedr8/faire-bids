@@ -27,11 +27,11 @@
 {%- if physio_stream %}
 # Physiological recordings to BIDS, next to the BOLD runs heudiconv wrote.
 [datalad "containers.phys2bids"]
-	image = code/containers/images/phys2bids.sif
+	image = code/repronim_containers/images/bids/bids-bidsphysio--21.06.24.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ physio_stream }}
 	faire-input = sourcedata/{{ physio_stream }}/*/sub-{subject}/ses-{session}/*
-	faire-output = sub-{subject}/ses-{session}/func/*_physio.*
+	faire-output = sub-{subject}/ses-{session}/*/*_physio.*
 	faire-after = heudiconv
 	faire-cmd = phys2bids -in {inputs} -outdir . -heur code/containers/src/phys2bids/heuristics_default.py -sub {subject} -ses {session}
 	faire-runner = {{ runner }}

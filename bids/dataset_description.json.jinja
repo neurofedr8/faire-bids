@@ -1,5 +1,20 @@
 {
-  "Name": "{{ title }}",
+  "Name": {{ title | tojson }},
   "BIDSVersion": "1.11.2",
-  "DatasetType": "raw"
+  "DatasetType": "raw",
+  "Authors": {{ (meta.authors or ['TODO: authors']) | tojson }}
+  {%- if meta.license %},
+  "License": {{ meta.license | tojson }}
+  {%- endif %}
+  {%- if meta.funding %},
+  "Funding": {{ meta.funding | tojson }}
+  {%- endif %}
+  {%- if meta.external_sources %},
+  "SourceDatasets": [
+  {%- for source in meta.external_sources %}
+    {{ '{' }}"{{ 'DOI' if source.startswith(('10.', 'doi:')) else 'URL' }}": {{ source | tojson }}}
+    {%- if not loop.last %},{% endif %}
+  {%- endfor %}
+  ]
+  {%- endif %}
 }

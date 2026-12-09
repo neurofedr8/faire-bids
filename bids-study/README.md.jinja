@@ -1,5 +1,9 @@
 # {{ title }}
 
+{{ meta.description or 'TODO: describe the study.' }}
+
+Contact: {{ meta.contact.name }} <{{ meta.contact.mbox }}>
+
 The study dataset of a BIDS study
 ([BIDS study dataset](https://bids-specification.readthedocs.io/en/stable/common-principles.html#study-dataset)):
 a DataLad superdataset holding every dataset of the study as a subdataset, at the path the

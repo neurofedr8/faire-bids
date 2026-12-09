@@ -33,6 +33,9 @@ STREAM_ANSWERS = {"dicoms": "dicom_stream", "physio": "physio_stream", "ephys": 
                   "beh": "beh_stream"}
 ALWAYS_EMPTY = {"eyetrack_stream": "", "mrs_stream": ""}
 INSTRUMENTS = {"dicoms": DICOM_INSTRUMENT}
+# `meta` of a plan with a contact and nothing else
+EMPTY_META = {"contact": {"name": "x", "mbox": "x@example.org"}, "description": "",
+              "authors": [], "license": "", "funding": [], "external_sources": []}
 
 
 # Templates render at HEAD of this checkout; copier includes uncommitted changes then.
@@ -76,11 +79,11 @@ def study_dmp(root: Path, streams: tuple[str, ...] = STREAMS,
 
 
 def render(kind: str, dest: Path, **answers) -> Path:
-    """Render the template of ``kind`` at HEAD, with the answers faire provides to a stream."""
+    """Render the template of ``kind`` at HEAD, with what faire provides to a stream."""
     from copier import run_copy
 
     data = {"kind": kind, "dataset_id": kind, "title": kind, "site": "a",
-            "instrument_id": "TODO", "instance": "a_TODO", **answers}
+            "instrument_id": "TODO", "instance": "a_TODO", "meta": EMPTY_META, **answers}
     run_copy(str(ROOT), str(dest), data=data, vcs_ref=VERSION, defaults=True,
              quiet=True, unsafe=False)
     return dest

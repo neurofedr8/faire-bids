@@ -18,7 +18,9 @@ CHANGES annex.largefiles=nothing
 README annex.largefiles=nothing
 LICENSE annex.largefiles=nothing
 code/** annex.largefiles=nothing
-*.tsv merge=union
+*.tsv merge=faire-tsv
+*.json merge=faire-json
+/participants.tsv faire-conflict=keep
 .bidsignore merge=union
 
 # Personal or acquisition-dated text goes to the annex.

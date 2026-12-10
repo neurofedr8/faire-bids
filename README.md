@@ -259,6 +259,16 @@ Sources in the ma-DMP (`IsDerivedFrom`) must match the template answers: `source
 (`dicom_stream`, `physio_stream`, `eyetrack_stream`, `mrs_stream`, `ephys_stream`, `beh_stream`) must be its sources;
 leave the physio, eye-tracking, MRS, electrophysiology or behavioral stream empty to drop its rule.
 
+## Merging sessions
+
+Sessions are converted on separate branches and write the same tables and sidecars.
+`shared/gitattributes` assigns faire's merge drivers: tables are merged by their first column,
+JSON files by object key, and a disagreement stops the merge. `participants.tsv` instead keeps
+the values of the first merged session; the heudiconv conversion records each session's age in
+the subject's `sessions.tsv`. Annexed tables (`scans`, `events`, `beh`, time series) are not merged this way:
+each belongs to one session. The CI image needs a faire version with `faire merge-driver`;
+without the drivers git merges these files as text and conflicts.
+
 ## CI requirements
 
 - Runners tagged with the `runner` answer (`TODO-runner` by default), with Apptainer.

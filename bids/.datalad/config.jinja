@@ -12,6 +12,7 @@
 	url = https://github.com/ReproNim/containers
 	path = code/repronim_containers
 	revision = 1.20260903.0
+{%- if dicom_stream %}
 # DICOM to BIDS, one session of the stream. heudiconv also writes the top-level files it lacks:
 # participants.tsv, CHANGES and task JSONs; dataset_description.json and README ship with the
 # template (README without extension, which heudiconv does not overwrite). faire maintains the
@@ -24,6 +25,7 @@
 	faire-output = ./
 	faire-cmd = python code/containers/src/heudiconv/convert.py --input-path {inputs} --bids-path ./ --heuristics code/containers/src/heudiconv/heuristics_default.py
 	faire-runner = {{ runner }}
+{%- endif %}
 {%- if physio_stream %}
 # Physiological recordings to BIDS, next to the BOLD runs heudiconv wrote.
 [datalad "containers.phys2bids"]
@@ -32,7 +34,9 @@
 	faire-sourcedata = {{ physio_stream }}
 	faire-input = sourcedata/{{ physio_stream }}/*/sub-{subject}/ses-{session}/*
 	faire-output = sub-{subject}/ses-{session}/*/*_physio.*
+{%- if dicom_stream %}
 	faire-after = heudiconv
+{%- endif %}
 	faire-cmd = phys2bids -in {inputs} -outdir . -heur code/containers/src/phys2bids/heuristics_default.py -sub {subject} -ses {session}
 	faire-runner = {{ runner }}
 {%- endif %}
@@ -44,7 +48,9 @@
 	faire-sourcedata = {{ eyetrack_stream }}
 	faire-input = sourcedata/{{ eyetrack_stream }}/*/sub-{subject}/ses-{session}/*.edf
 	faire-output = sub-{subject}/ses-{session}/func/*_recording-eye*_physio.*
+{%- if dicom_stream %}
 	faire-after = heudiconv
+{%- endif %}
 	faire-cmd = eye2bids --input_file {inputs} --metadata_file {{ eye2bids_metadata }} --output_dir sub-{subject}/ses-{session}/func
 	faire-runner = {{ runner }}
 {%- endif %}
@@ -84,10 +90,13 @@
 	faire-input = sourcedata/{{ beh_stream }}/*/sub-{subject}/ses-{session}
 	faire-output = sub-{subject}/ses-{session}/*/*_events.*
 	faire-output = sub-{subject}/ses-{session}/beh
+{%- if dicom_stream %}
 	faire-after = heudiconv
+{%- endif %}
 	faire-cmd = python ./code/containers/src/behavior/convert.py  --input-path {inputs} --bids-path ./
 	faire-runner = {{ runner }}
 {%- endif %}
+{%- if dicom_stream %}
 # Defacing of the anatomical images heudiconv wrote, in place.
 [datalad "containers.deface"]
 	image = code/containers/images/skullduggery.sif
@@ -103,6 +112,7 @@
 	faire-artifact = work/reports/sub-{subject}/ses-{session}/figures
 	faire-report = work/reports/sub-{subject}*.html
 	faire-runner = {{ runner }}
+{%- endif %}
 {%- if dicom_stream or ephys_stream %}
 # Protocol compliance (forbids): after each merge into `pilot`, `forbids init` learns the
 # expected series and sidecar values per scanner from the accepted pilots; faire proposes its

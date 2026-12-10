@@ -1,0 +1,115 @@
+{#- The first ma-DMP of a study; see the dmp questions of copier.yml -#}
+{%- set ref = _copier_answers._commit %}
+{%- set hash = _copier_conf.vcs_ref_hash %}
+{%- set version = hash if hash.startswith(ref.split('-g')[-1]) else ref %}
+{%- set now = created | default('2026-01-01T00:00:00Z') %}
+
+{#- stream: id, dataset title, template kind, answer of `bids`, instruments #}
+{%- set streams_table = [
+  ('dicoms', 'MRI dicoms', 'dicom-stream', 'dicom_stream', instruments_dicoms),
+  ('physio', 'Physiological recordings', 'physio-stream', 'physio_stream', instruments_physio),
+  ('eyetracking', 'Eye-tracking recordings', 'eyetracking-stream', 'eyetrack_stream', instruments_eyetracking),
+  ('raw-mrs', 'Raw MRS data', 'mrs-stream', 'mrs_stream', instruments_mrs),
+  ('ephys', 'MEG/EEG/iEEG recordings', 'ephys-stream', 'ephys_stream', instruments_ephys),
+  ('beh', 'Behavioral recordings', 'beh-stream', 'beh_stream', instruments_beh),
+] %}
+{%- set chosen = derivatives if 'dicoms' in streams else [] %}
+
+{#- derivative: id, dataset title, sources, template answers #}
+{%- set derivatives_table = [
+  ('fmriprep', 'fMRIPrep derivatives', ['bids'], {'source': 'bids', 'runner': 'preproc-runner'}),
+  ('smriprep', 'sMRIPrep derivatives', ['bids'], {'source': 'bids', 'runner': 'preproc-runner'}),
+  ('mriqc', 'MRIQC image quality metrics', ['bids'], {'source': 'bids', 'runner': 'qc-runner'}),
+  ('qsiprep', 'QSIPrep derivatives', ['bids'], {'source': 'bids', 'runner': 'preproc-runner'}),
+  ('qsirecon', 'QSIRecon derivatives', ['qsiprep', 'smriprep'],
+   {'source': 'qsiprep', 'freesurfer_source': 'smriprep', 'runner': 'preproc-runner'}),
+] %}
+
+{#- the public location of a dataset; the study dataset ('') is at the root of the prefix #}
+{%- macro public(ident) -%}
+{%- if release == 'huggingface' -%}
+https://huggingface.co/datasets/{{ hf_organisation }}/{{ hf_prefix }}{{ '.' ~ ident if ident }}
+{%- else -%}
+datalad-annex::?type=S3&encryption=none&bucket={{ s3_bucket }}&fileprefix={{ s3_prefix }}/{{ ident ~ '/' if ident }}
+{%- if s3_host %}&host={{ s3_host }}&protocol=https&port=443{% endif %}
+{%- endif -%}
+{%- endmacro %}
+
+{#- one dataset of the plan, as JSON; `stage` adds local storage, `public_at` a public release #}
+{%- macro dataset(ident, title, data, personal, sensitive, stage='', public_at=none,
+                  instruments='', sources=[], path='', preview=false) -%}
+{%- set d = {'title': title, 'dataset_id': {'identifier': ident, 'type': 'other'},
+             'personal_data': personal, 'sensitive_data': sensitive} %}
+{%- if instruments %}
+{%- set resources = [] %}
+{%- for item in instruments.split(',') %}
+{%- set instrument = item.strip().split('@') %}
+{%- set _ = resources.append({'name': instrument[0],
+    'faire': {'instrument_id': instrument[0], 'site': instrument[1]}}) %}
+{%- endfor %}
+{%- set _ = d.update({'technical_resource': resources}) %}
+{%- endif %}
+{%- if sources %}
+{%- set links = [] %}
+{%- for source in sources %}
+{%- set _ = links.append({'identifier': source, 'type': 'other', 'relation_type': 'IsDerivedFrom'}) %}
+{%- endfor %}
+{%- set _ = d.update({'related_identifier': links}) %}
+{%- endif %}
+{%- set ext = {'template': {'repository': _copier_answers._src_path, 'version': version,
+                            'data': data}} %}
+{%- if path %}{% set _ = ext.update({'path': path}) %}{% endif %}
+{%- if preview %}{% set _ = ext.update({'preview': true}) %}{% endif %}
+{%- set distributions = [] %}
+{%- if stage %}
+{%- set _ = distributions.append({'title': 'Site storage', 'data_access': 'closed',
+    'access_url': local_storage, 'faire': {'stage': stage, 'wanted': 'anything'}}) %}
+{%- endif %}
+{%- if public_at is not none and release != 'none' %}
+{%- set _ = distributions.append({'title': 'Public release', 'data_access': 'open',
+    'access_url': public(public_at) | string,
+    'faire': {'stage': 'release', 'wanted': 'not metadata=distribution-restrictions=*'}}) %}
+{%- endif %}
+{%- if distributions %}{% set _ = d.update({'distribution': distributions}) %}{% endif %}
+{%- set _ = d.update({'faire': ext}) %}
+{{- d | to_json }}
+{%- endmacro %}
+
+{%- set datasets = [] %}
+{%- set sources = [] %}
+{%- set bids = {'kind': 'bids'} %}
+{%- for ident, title, kind_, answer, instruments in streams_table %}
+{%- set _ = bids.update({answer: ident if ident in streams else ''}) %}
+{%- if ident in streams %}
+{%- set _ = sources.append(ident) %}
+{%- set _ = datasets.append(dataset(ident, title, {'kind': kind_}, 'yes', 'yes',
+    stage='collection', instruments=instruments) | from_json) %}
+{%- endif %}
+{%- endfor %}
+{%- set _ = datasets.append(dataset('bids', 'Raw BIDS', bids, 'yes', 'no',
+    stage=['collection', 'accepted'], public_at='bids', sources=sources,
+    path='rawbids') | from_json) %}
+{%- for ident, title, from_ids, data in derivatives_table if ident in chosen %}
+{%- set answers = {'kind': ident} %}
+{%- set _ = answers.update(data) %}
+{%- set _ = datasets.append(dataset(ident, title, answers, 'yes', 'no',
+    stage=['collection', 'accepted'], public_at=ident, sources=from_ids,
+    path='derivatives/' ~ ident, preview=ident == 'mriqc') | from_json) %}
+{%- endfor %}
+{%- set _ = datasets.append(dataset('study', study_title, {'kind': 'bids-study'}, 'no', 'no',
+    public_at='', path='.') | from_json) %}
+
+{%- set sets = [] %}
+{%- for names in session_sets %}{% set _ = sets.append(names.split('+')) %}{% endfor %}
+{{- {'dmp': {
+  'title': study_title,
+  'language': 'eng',
+  'created': now,
+  'modified': now,
+  'ethical_issues_exist': 'yes',
+  'dmp_id': {'identifier': 'https://example.org/TODO/dmp', 'type': 'url'},
+  'contact': {'name': contact_name, 'mbox': contact_mbox,
+              'contact_id': {'identifier': contact_orcid, 'type': 'orcid'}},
+  'faire': {'sample_entities': ['subject', 'session'], 'session_sets': sets},
+  'dataset': datasets,
+}} | to_nice_json(indent=2, sort_keys=false, ensure_ascii=false) }}

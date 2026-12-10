@@ -7,9 +7,9 @@ _answers_file: .copier-answers.yml
 
 kind:
   type: str
-  help: Dataset kind to render
+  help: Dataset kind to render, or `dmp` to start a study's ma-DMP
   choices: [dicom-stream, physio-stream, eyetracking-stream, mrs-stream, ephys-stream, beh-stream, bids, fmriprep,
-            smriprep, mriqc, qsiprep, qsirecon, bids-study]
+            smriprep, mriqc, qsiprep, qsirecon, bids-study, dmp]
 
 # --- streams (faire provides dataset_id, title, site, instrument_id, instance) ---
 # The placement must match the input patterns of the bids rules:
@@ -57,7 +57,7 @@ place_format:
 dicom_stream:
   type: str
   default: dicoms
-  help: Stream holding the DICOMs converted by heudiconv
+  help: Stream holding the DICOMs converted by heudiconv (empty for none)
   when: "{{ kind == 'bids' }}"
 physio_stream:
   type: str
@@ -129,3 +129,172 @@ runner:
   default: default-runner
   help: CI runner tag of the processing jobs
   when: "{{ kind in ['bids', 'fmriprep', 'smriprep', 'mriqc', 'qsiprep', 'qsirecon'] }}"
+
+# --- dmp: the first ma-DMP of a study (`faire bootstrap`) ---
+study_title:
+  type: str
+  default: 'TODO study: data management plan'
+  help: Title of the study's data management plan
+  when: "{{ kind == 'dmp' }}"
+contact_name:
+  type: str
+  default: TODO data steward
+  help: Contact person
+  when: "{{ kind == 'dmp' }}"
+contact_mbox:
+  type: str
+  default: steward@example.org
+  help: Contact e-mail
+  when: "{{ kind == 'dmp' }}"
+contact_orcid:
+  type: str
+  default: https://orcid.org/0000-0000-0000-0000
+  help: Contact ORCID
+  when: "{{ kind == 'dmp' }}"
+streams:
+  type: str
+  multiselect: true
+  choices:
+    MRI DICOMs: dicoms
+    Physiological recordings: physio
+    Eye tracking: eyetracking
+    Raw MR spectroscopy: raw-mrs
+    MEG, EEG or iEEG: ephys
+    Behavioral recordings: beh
+  validator: >-
+    {% if not streams %}Choose at least one stream{% endif %}
+  default: [dicoms, beh]
+  help: Data streams the study collects
+  when: "{{ kind == 'dmp' }}"
+instruments_dicoms:
+  type: str
+  validator: >-
+    {% if not (instruments_dicoms | regex_search('^ *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*( *, *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*)* *$')) %}Give id@site, ... (letters, digits, _ and -){% endif %}
+  default: TODOscanner@a
+  help: "MRI scanners (ManufacturerModelName + DeviceSerialNumber), as id@site, comma-separated"
+  when: "{{ kind == 'dmp' and 'dicoms' in streams }}"
+instruments_physio:
+  type: str
+  validator: >-
+    {% if not (instruments_physio | regex_search('^ *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*( *, *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*)* *$')) %}Give id@site, ... (letters, digits, _ and -){% endif %}
+  default: TODOphysio@a
+  help: "physiological recorders, as id@site, comma-separated"
+  when: "{{ kind == 'dmp' and 'physio' in streams }}"
+instruments_eyetracking:
+  type: str
+  validator: >-
+    {% if not (instruments_eyetracking | regex_search('^ *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*( *, *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*)* *$')) %}Give id@site, ... (letters, digits, _ and -){% endif %}
+  default: TODOeyetracker@a
+  help: "eye trackers, as id@site, comma-separated"
+  when: "{{ kind == 'dmp' and 'eyetracking' in streams }}"
+instruments_mrs:
+  type: str
+  validator: >-
+    {% if not (instruments_mrs | regex_search('^ *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*( *, *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*)* *$')) %}Give id@site, ... (letters, digits, _ and -){% endif %}
+  default: TODOmrs@a
+  help: "MRS scanners, as id@site, comma-separated"
+  when: "{{ kind == 'dmp' and 'raw-mrs' in streams }}"
+instruments_ephys:
+  type: str
+  validator: >-
+    {% if not (instruments_ephys | regex_search('^ *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*( *, *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*)* *$')) %}Give id@site, ... (letters, digits, _ and -){% endif %}
+  default: TODOephys@a
+  help: "MEG, EEG or iEEG systems, as id@site, comma-separated"
+  when: "{{ kind == 'dmp' and 'ephys' in streams }}"
+instruments_beh:
+  type: str
+  validator: >-
+    {% if not (instruments_beh | regex_search('^ *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*( *, *[A-Za-z0-9][A-Za-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9_-]*)* *$')) %}Give id@site, ... (letters, digits, _ and -){% endif %}
+  default: TODObeh@a
+  help: "stimulus presentation systems, as id@site, comma-separated"
+  when: "{{ kind == 'dmp' and 'beh' in streams }}"
+mri_data:
+  type: str
+  multiselect: true
+  choices: [anat, func, dwi]
+  validator: >-
+    {% if not mri_data %}Choose at least one{% endif %}
+  default: "{{ '[anat]' if 'ephys' in streams else '[anat, func]' }}"
+  help: MRI data acquired
+  when: "{{ kind == 'dmp' and 'dicoms' in streams }}"
+session_sets:
+  type: str
+  multiselect: true
+  choices: >-
+    {%- set ns = namespace(sets=[[]]) %}
+    {%- for s in ['dicoms', 'physio', 'eyetracking', 'raw-mrs', 'ephys', 'beh'] if s in streams %}
+    {%- for c in ns.sets %}{% set ns.sets = ns.sets + [c + [s]] %}{% endfor %}
+    {%- endfor -%}
+    [{% for c in ns.sets if c %}"{{ c | join('+') }}",{% endfor %}]
+  validator: >-
+    {% for s in streams if s not in (session_sets | join('+')).split('+') %}{{ s }} is in no set. {% endfor %}
+  default: >-
+    {%- set others = ['dicoms', 'physio', 'eyetracking', 'raw-mrs', 'ephys'] | select('in', streams) | list -%}
+    [{% for s in others %}"{{ s }}{{ '+beh' if 'beh' in streams }}",{% endfor %}
+    {%- if 'beh' in streams %}"beh"{% endif %}]
+  help: Combinations of streams that one session may hold
+  when: "{{ kind == 'dmp' }}"
+derivatives:
+  type: str
+  multiselect: true
+  choices: >-
+    [{% if 'anat' in mri_data %}smriprep,
+    {% if 'func' in mri_data %}fmriprep,{% endif %}
+    {% if 'dwi' in mri_data %}qsiprep, qsirecon,{% endif %}{% endif %} mriqc]
+  validator: >-
+    {% if 'qsirecon' in derivatives and not ('qsiprep' in derivatives and 'smriprep' in derivatives) %}qsirecon needs qsiprep and smriprep{% endif %}
+  default: >-
+    [{% if 'dicoms' in streams %}{% if 'anat' in mri_data %}smriprep,
+    {% if 'func' in mri_data %}fmriprep,{% endif %}
+    {% if 'dwi' in mri_data %}qsiprep, qsirecon,{% endif %}{% endif %} mriqc{% endif %}]
+  help: Derivatives to produce
+  when: "{{ kind == 'dmp' and 'dicoms' in streams }}"
+local_storage:
+  type: str
+  validator: >-
+    {% if not local_storage.startswith('ria+') %}Give a ria+ URL{% endif %}
+  default: ria+file:///data/faire-ria-store
+  help: RIA store receiving all content during collection (ria+ssh://... or ria+file://...)
+  when: "{{ kind == 'dmp' }}"
+release:
+  type: str
+  choices:
+    No public release: none
+    Hugging Face: huggingface
+    S3 bucket: s3
+  default: none
+  help: Public release of raw BIDS, derivatives and the study dataset
+  when: "{{ kind == 'dmp' }}"
+hf_organisation:
+  type: str
+  validator: >-
+    {% if not (hf_organisation | regex_search('^[A-Za-z0-9_.-]+$')) %}Invalid name{% endif %}
+  default: TODO-org
+  help: Hugging Face organisation
+  when: "{{ kind == 'dmp' and release == 'huggingface' }}"
+hf_prefix:
+  type: str
+  validator: >-
+    {% if not (hf_prefix | regex_search('^[A-Za-z0-9_.-]+$')) %}Invalid name{% endif %}
+  default: TODO-study
+  help: Name of the study's repository; each dataset's is <name>.<dataset>
+  when: "{{ kind == 'dmp' and release == 'huggingface' }}"
+s3_host:
+  type: str
+  default: ''
+  help: S3 host (empty for AWS)
+  when: "{{ kind == 'dmp' and release == 's3' }}"
+s3_bucket:
+  type: str
+  validator: >-
+    {% if not (s3_bucket | regex_search('^[a-z0-9.-]+$')) %}Invalid bucket name{% endif %}
+  default: todo-bucket
+  help: Existing S3 bucket
+  when: "{{ kind == 'dmp' and release == 's3' }}"
+s3_prefix:
+  type: str
+  validator: >-
+    {% if not (s3_prefix | regex_search('^[A-Za-z0-9_./-]*[A-Za-z0-9_-]$')) %}Invalid prefix{% endif %}
+  default: TODO-study
+  help: Prefix of the study in the bucket
+  when: "{{ kind == 'dmp' and release == 's3' }}"

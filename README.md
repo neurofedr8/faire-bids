@@ -231,6 +231,16 @@ erDiagram
 
 ## Use from a ma-DMP
 
+Start a study's plan from a few questions: streams and instruments, MRI data, session sets,
+derivatives, local storage and public release.
+
+```
+faire bootstrap https://github.com/neurofedr8/faire-bids.git dmp.json
+```
+
+The `dmp` kind pins every dataset to the version used; edit `dmp.json` for anything else.
+Without DICOMs, `bids` has no heudiconv or defacing rule.
+
 [`madmp.json`](madmp.json) is a starting ma-DMP for a whole study: DICOM, physio,
 eye-tracking, raw MRS, electrophysiology and behavioral streams, raw BIDS, the four derivatives and the study dataset, all from this
 collection. Replace every

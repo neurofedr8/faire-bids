@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: docs-${{ github.ref }}
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -15,19 +15,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - run: uvx --with mkdocs-material mkdocs build --strict
+      - name: Build
+        run: uvx --with mkdocs-material mkdocs build --strict --site-dir site
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
   deploy:
-    # pushes the built site to the gh-pages branch
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # pull requests only check that the site builds
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
-      - name: Deploy
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          uvx --with mkdocs-material mkdocs gh-deploy --force
+      - id: deployment
+        uses: actions/deploy-pages@v5

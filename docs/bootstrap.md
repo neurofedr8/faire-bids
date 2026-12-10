@@ -8,7 +8,7 @@ faire bootstrap https://github.com/neurofedr8/faire-bids.git dmp.json
 ```
 
 It never overwrites an existing file. `--vcs-ref` selects the template version (default: latest
-tag; `v0.1.0` has no questionnaire, so pass `--vcs-ref main` until a newer tag exists).
+tag; the questionnaire exists from `v0.2.0`).
 
 ## Questions
 

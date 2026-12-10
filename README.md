@@ -13,7 +13,7 @@ answer selects the template:
 | `beh-stream` | behavioral recordings (task logs, responses), one folder per session | none | none |
 | `bids` | raw BIDS from DICOM (heudiconv), physio (phys2bids), eye-tracking (eye2bids), MRS (spec2nii), MEG/EEG/iEEG (MNE-BIDS) and behavioral (study script) streams, defaced; protocol compliance learned from pilots (forbids) | shared conversion collection (TODO) | blocking |
 | `fmriprep` | fMRIPrep derivatives of `bids` | ReproNim | blocking |
-| `smriprep` | sMRIPrep derivatives of `bids` | ReproNim | blocking |
+| `smriprep` | anatomical derivatives of `bids` (fMRIPrep `--anat-only`) | ReproNim | blocking |
 | `mriqc` | MRIQC image quality metrics and reports of `bids`, a preview dataset (runs while a session is under review) | ReproNim | blocking |
 | `qsiprep` | QSIPrep derivatives of `bids` | ReproNim | blocking |
 | `qsirecon` | QSIRecon derivatives of `qsiprep` (and FreeSurfer of `smriprep`) | ReproNim | advisory |

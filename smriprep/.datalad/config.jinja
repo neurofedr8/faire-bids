@@ -7,10 +7,12 @@
 	url = https://github.com/ReproNim/containers
 	path = code/containers
 	revision = 1.20260903.0
+# Anatomical derivatives from fMRIPrep, at the version of the `fmriprep` template so that
+# fMRIPrep can reuse them.
 # One session, processed on its own (sessionwise anatomical reference), so that sessions
 # merge without touching each other's files. FreeSurfer license from CI variable FS_LICENSE.
 [datalad "containers.smriprep"]
-	image = code/containers/images/bids/bids-smriprep--0.20.0.sif
+	image = code/containers/images/bids/bids-fmriprep--25.2.5.sif
 	cmdexec = APPTAINER_BIND="$FS_LICENSE:/opt/fs_license.txt" SINGULARITY_BIND="$FS_LICENSE:/opt/fs_license.txt" code/containers/scripts/singularity_cmd run {img} {cmd}
 	faire-sourcedata = {{ source }}
 	faire-input = sourcedata/{{ source }}/dataset_description.json
@@ -23,7 +25,7 @@
 	faire-report = sub-{subject}_ses-{session}*.html
 	faire-output = sourcedata/freesurfer/sub-{subject}_ses-{session}
 	faire-runner = {{ runner }}
-	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-label {session} --subject-anatomical-reference sessionwise --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
+	faire-cmd = sourcedata/{{ source }} . participant --anat-only --participant-label {subject} --session-label {session} --subject-anatomical-reference sessionwise --skip-bids-validation --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
 [datalad "containers.bids-validator"]
 	image = code/containers/images/bids/bids-validator--3.0.1.sif
 	cmdexec = code/containers/scripts/singularity_cmd run {img} {cmd}

@@ -375,8 +375,7 @@
             "version": "main",
             "data": {
               "kind": "fmriprep",
-              "source": "bids",
-              "runner": "preproc-runner"
+              "source": "bids"
             }
           },
           "path": "derivatives/fmriprep"
@@ -418,8 +417,7 @@
             "version": "main",
             "data": {
               "kind": "smriprep",
-              "source": "bids",
-              "runner": "preproc-runner"
+              "source": "bids"
             }
           },
           "path": "derivatives/smriprep"
@@ -461,8 +459,7 @@
             "version": "main",
             "data": {
               "kind": "mriqc",
-              "source": "bids",
-              "runner": "qc-runner"
+              "source": "bids"
             }
           },
           "path": "derivatives/mriqc",
@@ -506,8 +503,7 @@
             "data": {
               "kind": "qsiprep",
               "source": "bids",
-              "output_resolution": "2",
-              "runner": "preproc-runner"
+              "output_resolution": "2"
             }
           },
           "path": "derivatives/qsiprep"
@@ -556,8 +552,7 @@
               "kind": "qsirecon",
               "source": "qsiprep",
               "freesurfer_source": "smriprep",
-              "recon_spec": "mrtrix_multishell_msmt_ACT-hsvs",
-              "runner": "preproc-runner"
+              "recon_spec": "mrtrix_multishell_msmt_ACT-hsvs"
             }
           },
           "path": "derivatives/qsirecon"

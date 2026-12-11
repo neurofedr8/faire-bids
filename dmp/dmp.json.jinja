@@ -17,12 +17,12 @@
 
 {#- derivative: id, dataset title, sources, template answers #}
 {%- set derivatives_table = [
-  ('fmriprep', 'fMRIPrep derivatives', ['bids'], {'source': 'bids', 'runner': 'preproc-runner'}),
-  ('smriprep', 'sMRIPrep derivatives', ['bids'], {'source': 'bids', 'runner': 'preproc-runner'}),
-  ('mriqc', 'MRIQC image quality metrics', ['bids'], {'source': 'bids', 'runner': 'qc-runner'}),
-  ('qsiprep', 'QSIPrep derivatives', ['bids'], {'source': 'bids', 'runner': 'preproc-runner'}),
+  ('fmriprep', 'fMRIPrep derivatives', ['bids'], {'source': 'bids'}),
+  ('smriprep', 'sMRIPrep derivatives', ['bids'], {'source': 'bids'}),
+  ('mriqc', 'MRIQC image quality metrics', ['bids'], {'source': 'bids'}),
+  ('qsiprep', 'QSIPrep derivatives', ['bids'], {'source': 'bids'}),
   ('qsirecon', 'QSIRecon derivatives', ['qsiprep', 'smriprep'],
-   {'source': 'qsiprep', 'freesurfer_source': 'smriprep', 'runner': 'preproc-runner'}),
+   {'source': 'qsiprep', 'freesurfer_source': 'smriprep'}),
 ] %}
 
 {#- the public location of a dataset: `release_url` with its identifier; s3://host/bucket/prefix #}

@@ -6,5 +6,6 @@ computed by faire one session per pull request, with the image of the ReproNim c
 
 - Declared `preview` in the ma-DMP: a session is processed while it is under review in
   `{{ source }}`, so its reports inform that review. It merges once the source session merged.
-- Jobs run on runners tagged `{{ runner }}`.
+- Processing jobs run on runners tagged `preproc-runner`, the bids-validator check on
+  `git-only-runner`.
 - The bids-validator check is blocking for the merge of a session and the release.

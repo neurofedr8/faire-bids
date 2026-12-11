@@ -10,11 +10,38 @@ What must exist before `faire init`. See also
 
 ## Runners
 
-- Tagged with each dataset's `runner` answer. A bootstrapped plan uses `preproc-runner` and
-  `qc-runner` for derivatives; the default, used by raw BIDS, is `default-runner`.
-- Able to run Apptainer. With the Docker executor this needs a privileged container.
-- With access to the storage named in the plan's distributions, e.g. the RIA store mounted at
-  its path.
+Each entry of the templates names the tag of its job. faire's own jobs take the tags given by
+the CI variables `FAIRE_GIT_RUNNER` and `FAIRE_DATA_RUNNER`, which the templates set to
+`git-only-runner` and `faire-runner`.
+
+| Tag | Jobs | Reaches |
+|---|---|---|
+| `git-only-runner` | faire's git jobs (`faire-plan`, `update`, `status`, `merge`, ...), `forbids-init`, `forbids`, the `bids-validator` checks | git only |
+| `faire-runner` | sync, release, tag, verify | every storage it copies or checks |
+| `sensitive-runner` | conversions of `bids`, defacing, `bids-validator-full` | the sensitive sourcedata |
+| `preproc-runner` | derivative rules, MRIQC included | raw BIDS and derivatives |
+
+One runner can hold several tags, e.g. all four on a single machine. To change one study's
+tag, edit `.datalad/config` on the dataset's `base` branch: `update` carries it to the
+sessions, and running `faire init` again does not overwrite it.
+
+- All runners that process need Apptainer, `git-only-runner` included. With the Docker
+  executor this needs a privileged container.
+- Give each runner only the storage it reaches in the table, by its mounts and credentials.
+  Tags are not access control: whoever edits the CI configuration can pick any tag.
+- One RIA store for all datasets lets every runner mounting it read the sourcedata.
+- `faire-runner` syncs and verifies the streams too, so it can reach sensitive data: host it
+  like `sensitive-runner`.
+- Every runner receives `FAIRE_GITLAB_TOKEN`, which can push to protected branches and so
+  reach any CI variable: trust every runner you register.
+
+Storage secrets belong in the `config.toml` of the runners that need them, not in CI/CD
+variables, which reach every runner:
+
+```toml
+[[runners]]
+  environment = ["AWS_ACCESS_KEY_ID=<key id>", "AWS_SECRET_ACCESS_KEY=<secret key>"]
+```
 
 !!! note "TODO"
     Example runner `config.toml`, CPU, memory and disk needs of each processing step.
@@ -29,7 +56,8 @@ Set on the root group, under *Settings > CI/CD > Variables*.
 | `FAIRE_IMAGE` | always | `ghcr.io/neurofedr8/faire-bids:latest` |
 | `FS_LICENSE` | fmriprep, smriprep, qsiprep, qsirecon | variable of type **File** holding the [FreeSurfer license](https://surfer.nmr.mgh.harvard.edu/registration.html) |
 | `HF_TOKEN` | Hugging Face release | token with write access to the organisation |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | S3 storage | keys of the bucket |
+| `FAIRE_GIT_RUNNER` | optional | overrides `git-only-runner`; empty leaves the jobs untagged |
+| `FAIRE_DATA_RUNNER` | optional | overrides `faire-runner`; empty leaves the jobs untagged |
 | `FAIRE_CACHE_RUNNER` | optional | tag of the runner filling the local collection cache |
 
 `FAIRE_COLLECTION_CACHE` is not a group variable: set it in the runner's `config.toml`.

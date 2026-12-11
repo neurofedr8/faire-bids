@@ -24,7 +24,7 @@
 	faire-input = sourcedata/{{ dicom_stream }}/*/sub-{subject}/ses-{session}
 	faire-output = ./
 	faire-cmd = python code/containers/src/heudiconv/convert.py --input-path {inputs} --bids-path ./ --heuristics code/containers/src/heudiconv/heuristics_default.py
-	faire-runner = {{ runner }}
+	faire-runner = sensitive-runner
 {%- endif %}
 {%- if physio_stream %}
 # Physiological recordings to BIDS, next to the BOLD runs heudiconv wrote.
@@ -38,7 +38,7 @@
 	faire-after = heudiconv
 {%- endif %}
 	faire-cmd = phys2bids -in {inputs} -outdir . -heur code/containers/src/phys2bids/heuristics_default.py -sub {subject} -ses {session}
-	faire-runner = {{ runner }}
+	faire-runner = sensitive-runner
 {%- endif %}
 {%- if eyetrack_stream %}
 # Eye-tracking recordings (EyeLink EDF) to BIDS.
@@ -52,7 +52,7 @@
 	faire-after = heudiconv
 {%- endif %}
 	faire-cmd = eye2bids --input_file {inputs} --metadata_file {{ eye2bids_metadata }} --output_dir sub-{subject}/ses-{session}/func
-	faire-runner = {{ runner }}
+	faire-runner = sensitive-runner
 {%- endif %}
 {%- if mrs_stream %}
 # Raw MRS to NIfTI-MRS with a BIDS sidecar; the output names follow the input names.
@@ -63,7 +63,7 @@
 	faire-input = sourcedata/{{ mrs_stream }}/*/sub-{subject}/ses-{session}/*
 	faire-output = sub-{subject}/ses-{session}/mrs/*
 	faire-cmd = spec2nii {{ mrs_format }} -j -o sub-{subject}/ses-{session}/mrs {inputs}
-	faire-runner = {{ runner }}
+	faire-runner = sensitive-runner
 {%- endif %}
 {%- if ephys_stream %}
 # MEG, EEG and iEEG recordings of one stream to BIDS (MNE-BIDS): the session's files, and the
@@ -78,7 +78,7 @@
 	faire-output = sub-{subject}/ses-{session}/ieeg
 	faire-output = participants.tsv
 	faire-cmd = mieeg2bids convert --regex '^sub-(?P<subject>{subject})/ses-(?P<session>{session})/(?P<task>[a-z]+)_raw\\.fif$' {inputs}/../.. .
-	faire-runner = {{ runner }}
+	faire-runner = sensitive-runner
 {%- endif %}
 {%- if beh_stream %}
 # Behavioral recordings to BIDS: task events next to the BOLD runs heudiconv wrote, and tasks
@@ -94,7 +94,7 @@
 	faire-after = heudiconv
 {%- endif %}
 	faire-cmd = python ./code/containers/src/behavior/convert.py  --input-path {inputs} --bids-path ./
-	faire-runner = {{ runner }}
+	faire-runner = sensitive-runner
 {%- endif %}
 {%- if dicom_stream %}
 # Defacing of the anatomical images heudiconv wrote, in place.
@@ -111,7 +111,7 @@
 	faire-artifact = work/reports/sub-{subject}/figures
 	faire-artifact = work/reports/sub-{subject}/ses-{session}/figures
 	faire-report = work/reports/sub-{subject}*.html
-	faire-runner = {{ runner }}
+	faire-runner = sensitive-runner
 {%- endif %}
 {%- if dicom_stream or ephys_stream %}
 # Protocol compliance (forbids): after each merge into `pilot`, `forbids init` learns the
@@ -125,7 +125,7 @@
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-propose = .forbids
 	faire-cmd = forbids init .
-	faire-runner = {{ runner }}
+	faire-runner = git-only-runner
 # Not planned before .forbids is merged, nor on sessions without sidecars of those datatypes;
 # advisory on pilot sessions. Sidecars are in git: no annexed content is fetched.
 [datalad "containers.forbids"]
@@ -142,7 +142,7 @@
 	faire-input = sub-{subject}/ses-{session}/eeg/*.json
 	faire-input = sub-{subject}/ses-{session}/meg/*.json
 	faire-cmd = forbids validate . --participant-label {subject} --session-label {session}
-	faire-runner = {{ runner }}
+	faire-runner = git-only-runner
 {%- endif %}
 # First pass on the git part only: no annexed content is fetched, so NIfTI headers and
 # annexed tsv files are not read.
@@ -153,7 +153,7 @@
 	faire-stage = collection
 	faire-stage = release
 	faire-cmd = --ignoreNiftiHeaders --config .faire/bids-validator.json .
-	faire-runner = {{ runner }}
+	faire-runner = git-only-runner
 # Second pass, only once the first passed: fetches the annexed content (events and scans
 # tsv files, NIfTI headers) and validates with .faire/bids-validator-full.json, which no longer
 # ignores missing or unreadable events files. A session converted before its behavior arrived
@@ -166,4 +166,4 @@
 	faire-after = bids-validator
 	faire-input = sub-{subject}/ses-{session}/**
 	faire-cmd = --config .faire/bids-validator-full.json .
-	faire-runner = {{ runner }}
+	faire-runner = sensitive-runner

@@ -240,8 +240,7 @@
             "version": "main",
             "data": {
               "kind": "smriprep",
-              "source": "bids",
-              "runner": "preproc-runner"
+              "source": "bids"
             }
           },
           "path": "derivatives/smriprep"

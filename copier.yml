@@ -124,11 +124,6 @@ freesurfer_source:
   default: smriprep
   help: Dataset providing FreeSurfer outputs for *-hsvs specs (empty for none)
   when: "{{ kind == 'qsirecon' }}"
-runner:
-  type: str
-  default: default-runner
-  help: CI runner tag of the processing jobs
-  when: "{{ kind in ['bids', 'fmriprep', 'smriprep', 'mriqc', 'qsiprep', 'qsirecon'] }}"
 
 # --- dmp: the first ma-DMP of a study (`faire bootstrap`) ---
 study_title:

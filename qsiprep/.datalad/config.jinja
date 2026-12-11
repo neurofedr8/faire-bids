@@ -22,7 +22,7 @@
 	faire-artifact = sub-{subject}/figures
 	faire-artifact = sub-{subject}/ses-{session}/figures
 	faire-report = sub-{subject}_ses-{session}*.html
-	faire-runner = {{ runner }}
+	faire-runner = preproc-runner
 	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-id {session} --subject-anatomical-reference sessionwise --output-resolution {{ output_resolution }} --skip-bids-validation --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
 [datalad "containers.bids-validator"]
 	image = code/containers/images/bids/bids-validator--3.0.1.sif
@@ -31,3 +31,4 @@
 	faire-stage = collection
 	faire-stage = release
 	faire-cmd = .
+	faire-runner = git-only-runner

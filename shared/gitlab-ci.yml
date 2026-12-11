@@ -2,11 +2,14 @@
 # (update on base, sync and downstream triggers on dev, tasks/status or checks on sessions).
 # Fixed: do not edit per dataset. CI variables: FAIRE_IMAGE, an image with faire (or a stock
 # image plus FAIRE_SETUP, shell commands installing it); FAIRE_GITLAB_TOKEN, used to push.
-# before_script is faire.tasks.BEFORE_SCRIPT (see there).
+# before_script is faire.tasks.BEFORE_SCRIPT (see there). FAIRE_GIT_RUNNER and FAIRE_DATA_RUNNER
+# tag faire's own jobs; group variables override them, an empty one leaves the jobs untagged.
 variables:
   # a fresh clone per job: a reused build directory keeps installed subdatasets, which a
   # cancelled job can leave broken. Forwarded to the child pipeline by the trigger job.
   GIT_STRATEGY: clone
+  FAIRE_GIT_RUNNER: git-only-runner
+  FAIRE_DATA_RUNNER: faire-runner
 workflow:
   rules:
   - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -14,6 +17,8 @@ workflow:
   - when: always
 faire-plan:
   image: $FAIRE_IMAGE
+  tags:
+  - $FAIRE_GIT_RUNNER
   before_script:
   - sh -c "${FAIRE_SETUP:-true}"
   - git fetch -q origin "+refs/heads/$CI_COMMIT_REF_NAME:refs/remotes/origin/$CI_COMMIT_REF_NAME"

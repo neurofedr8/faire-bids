@@ -225,7 +225,7 @@ erDiagram
     TEMPLATE {
         string repository
         string version
-        object data "kind, runner, *_stream, source, ..."
+        object data "kind, *_stream, source, ..."
     }
 ```
 
@@ -258,7 +258,7 @@ Pin every dataset of the study to the same tag and select its kind:
   "template": {
     "repository": "https://example.org/faire-templates-bids",
     "version": "v0.1.0",
-    "data": {"kind": "qsirecon", "runner": "gpu"}
+    "data": {"kind": "qsirecon"}
   },
   "path": "derivatives/qsirecon"
 }
@@ -281,7 +281,9 @@ without the drivers git merges these files as text and conflicts.
 
 ## CI requirements
 
-- Runners tagged with the `runner` answer (`TODO-runner` by default), with Apptainer.
+- Runners tagged `sensitive-runner`, `preproc-runner`, `git-only-runner` and `faire-runner`,
+  see [Platform setup](docs/setup.md#runners). A plan still giving the removed `runner` answer
+  must drop it, or a second `faire init` reports a difference.
 - `FS_LICENSE`: GitLab CI variable of type *file* holding the FreeSurfer license.
 
 ## Before a first release

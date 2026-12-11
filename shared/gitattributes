@@ -1,6 +1,9 @@
 # SHA256 keys, as Hugging Face and most hosting expect; overrides DataLad's MD5E default.
 * annex.backend=SHA256E
 
+# heudiconv appends this line, when it is absent, after every rule below and so overrides
+# them: keep it above the default.
+* annex.largefiles=(largerthan=100kb)
 # Default: binary or large files to the annex, small text in git. Later lines win.
 * annex.largefiles=(not(mimetype=text/*)or(largerthan=100kb))
 

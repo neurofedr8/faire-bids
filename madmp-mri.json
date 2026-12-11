@@ -61,11 +61,11 @@
         },
         "distribution": [
           {
-            "title": "Site storage",
+            "title": "Sensitive storage",
             "data_access": "closed",
-            "access_url": "ria+file:///data/faire-ria-store",
+            "access_url": "ria+file:///data/faire-sensitive-store",
             "host": {
-              "title": "lab RIA store",
+              "title": "lab sensitive RIA store",
               "url": "https://data.example.org"
             },
             "faire": {
@@ -103,11 +103,11 @@
         },
         "distribution": [
           {
-            "title": "Site storage",
+            "title": "Sensitive storage",
             "data_access": "closed",
-            "access_url": "ria+file:///data/faire-ria-store",
+            "access_url": "ria+file:///data/faire-sensitive-store",
             "host": {
-              "title": "lab RIA store",
+              "title": "lab sensitive RIA store",
               "url": "https://data.example.org"
             },
             "faire": {
@@ -164,7 +164,20 @@
             },
             "faire": {
               "stage": ["collection", "accepted"],
-              "wanted": "anything"
+              "wanted": "not metadata=distribution-restrictions=*"
+            }
+          },
+          {
+            "title": "Sensitive storage",
+            "data_access": "closed",
+            "access_url": "ria+file:///data/faire-sensitive-store",
+            "host": {
+              "title": "lab sensitive RIA store",
+              "url": "https://data.example.org"
+            },
+            "faire": {
+              "stage": "collection",
+              "wanted": "metadata=distribution-restrictions=*"
             }
           }
         ]

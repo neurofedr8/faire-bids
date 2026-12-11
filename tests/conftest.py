@@ -66,7 +66,8 @@ def study_dmp(root: Path, streams: tuple[str, ...] = STREAMS,
         else:
             d.pop("related_identifier", None)
         for dist in d["distribution"]:
-            store = "release-ria" if dist["faire"]["stage"] == "release" else "ria"
+            store = "release-ria" if dist["faire"]["stage"] == "release" else (
+                "sensitive-ria" if dist["title"] == "Sensitive storage" else "ria")
             dist["access_url"] = f"ria+file://{root / store}"
         if ident in INSTRUMENTS:
             d["technical_resource"][0]["faire"]["instrument_id"] = INSTRUMENTS[ident]

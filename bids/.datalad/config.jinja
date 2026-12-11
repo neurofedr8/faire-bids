@@ -106,7 +106,7 @@
 	faire-output = sub-{subject}/ses-{session}/anat/*.nii.gz
 	faire-output = sub-{subject}/ses-{session}/anat
 	faire-after = heudiconv
-	faire-cmd = ./ --participant-label {subject} --session-label {session} --report-dir work/reports
+	faire-cmd = ./ --participant-label {subject} --session-label {session} --report-dir work/reports --datalad
 	faire-artifact = work/reports/sub-{subject}*.html
 	faire-artifact = work/reports/sub-{subject}/figures
 	faire-artifact = work/reports/sub-{subject}/ses-{session}/figures

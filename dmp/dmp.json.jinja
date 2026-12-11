@@ -40,9 +40,10 @@ datalad-annex::?type=S3&encryption=none&bucket={{ parts[1] }}
 {%- endif -%}
 {%- endmacro %}
 
-{#- one dataset of the plan, as JSON; `stage` adds local storage, `public_at` a public release #}
+{#- one dataset of the plan, as JSON; `stage` adds local storage, `public_at` a public release;
+    `restricted`: 'all' content in the sensitive store, or 'tagged' content only #}
 {%- macro dataset(ident, title, data, personal, sensitive, stage='', public_at=none,
-                  instruments='', sources=[], path='', preview=false) -%}
+                  instruments='', sources=[], path='', preview=false, restricted='') -%}
 {%- set d = {'title': title, 'dataset_id': {'identifier': ident, 'type': 'other'},
              'personal_data': personal, 'sensitive_data': sensitive} %}
 {%- if instruments %}
@@ -66,9 +67,15 @@ datalad-annex::?type=S3&encryption=none&bucket={{ parts[1] }}
 {%- if path %}{% set _ = ext.update({'path': path}) %}{% endif %}
 {%- if preview %}{% set _ = ext.update({'preview': true}) %}{% endif %}
 {%- set distributions = [] %}
-{%- if stage %}
+{%- if stage and restricted != 'all' %}
+{%- set wanted = 'not metadata=distribution-restrictions=*' if restricted else 'anything' %}
 {%- set _ = distributions.append({'title': 'Site storage', 'data_access': 'closed',
-    'access_url': local_storage, 'faire': {'stage': stage, 'wanted': 'anything'}}) %}
+    'access_url': local_storage, 'faire': {'stage': stage, 'wanted': wanted}}) %}
+{%- endif %}
+{%- if restricted %}
+{%- set wanted = 'metadata=distribution-restrictions=*' if restricted == 'tagged' else 'anything' %}
+{%- set _ = distributions.append({'title': 'Sensitive storage', 'data_access': 'closed',
+    'access_url': sensitive_storage, 'faire': {'stage': 'collection', 'wanted': wanted}}) %}
 {%- endif %}
 {%- if public_at is not none and release_url %}
 {%- set _ = distributions.append({'title': 'Public release', 'data_access': 'open',
@@ -88,12 +95,12 @@ datalad-annex::?type=S3&encryption=none&bucket={{ parts[1] }}
 {%- if ident in streams %}
 {%- set _ = sources.append(ident) %}
 {%- set _ = datasets.append(dataset(ident, title, {'kind': kind_}, 'yes', 'yes',
-    stage='collection', instruments=instruments) | from_json) %}
+    stage='collection', instruments=instruments, restricted='all') | from_json) %}
 {%- endif %}
 {%- endfor %}
 {%- set _ = datasets.append(dataset('bids', 'Raw BIDS', bids, 'yes', 'no',
     stage=['collection', 'accepted'], public_at='bids', sources=sources,
-    path='rawbids') | from_json) %}
+    path='rawbids', restricted='tagged') | from_json) %}
 {%- for ident, title, from_ids, data in derivatives_table if ident in chosen %}
 {%- set answers = {'kind': ident} %}
 {%- set _ = answers.update(data) %}

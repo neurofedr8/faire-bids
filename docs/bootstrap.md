@@ -21,6 +21,7 @@ tag; the questionnaire exists from `v0.2.0`).
 | session sets | combinations of streams that one session may hold |
 | derivatives | those the MRI data allow |
 | local storage | `ria+file://` or `ria+ssh://` URL of the RIA store |
+| sensitive storage | another RIA store, for the streams and undefaced images (see [setup](setup.md#storage)) |
 | public release URL | empty for none, see below |
 
 `--data NAME=VALUE` and `--data-file answers.yml` answer in advance; `--defaults` asks nothing.

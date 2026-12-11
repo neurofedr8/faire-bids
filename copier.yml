@@ -251,6 +251,16 @@ local_storage:
   default: ria+file:///data/faire-ria-store
   help: RIA store receiving all content during collection (ria+ssh://... or ria+file://...)
   when: "{{ kind == 'dmp' }}"
+sensitive_storage:
+  type: str
+  validator: >-
+    {% if not sensitive_storage.startswith('ria+') %}Give a ria+ URL
+    {% elif sensitive_storage.rstrip('/') == local_storage.rstrip('/') %}Give another store than the local storage{% endif %}
+  default: ria+file:///data/faire-sensitive-store
+  help: >-
+    RIA store receiving the sensitive content (streams, undefaced images); give it to the
+    sensitive and data runners only
+  when: "{{ kind == 'dmp' }}"
 release_url:
   type: str
   default: ''

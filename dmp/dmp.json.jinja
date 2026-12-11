@@ -25,13 +25,18 @@
    {'source': 'qsiprep', 'freesurfer_source': 'smriprep', 'runner': 'preproc-runner'}),
 ] %}
 
-{#- the public location of a dataset; the study dataset ('') is at the root of the prefix #}
+{#- the public location of a dataset: `release_url` with its identifier; s3://host/bucket/prefix #}
 {%- macro public(ident) -%}
-{%- if release == 'huggingface' -%}
-https://huggingface.co/datasets/{{ hf_organisation }}/{{ hf_prefix }}{{ '.' ~ ident if ident }}
-{%- else -%}
-datalad-annex::?type=S3&encryption=none&bucket={{ s3_bucket }}&fileprefix={{ s3_prefix }}/{{ ident ~ '/' if ident }}
-{%- if s3_host %}&host={{ s3_host }}&protocol=https&port=443{% endif %}
+{%- set url = release_url | replace('{dataset_id}', ident) %}
+{%- set url = url.rstrip('/') %}
+{%- if url.startswith('https://') -%}
+{{ url }}
+{%- else %}
+{%- set parts = url[5:].split('/') %}
+{%- set host = parts[0].split(':') -%}
+datalad-annex::?type=S3&encryption=none&bucket={{ parts[1] }}
+{%- if parts[2:] %}&fileprefix={{ parts[2:] | join('/') }}/{% endif %}
+{%- if parts[0] != 's3.amazonaws.com' %}&host={{ host[0] }}&protocol=https&port={{ host[1] if host | length > 1 else 443 }}{% endif %}
 {%- endif -%}
 {%- endmacro %}
 
@@ -65,7 +70,7 @@ datalad-annex::?type=S3&encryption=none&bucket={{ s3_bucket }}&fileprefix={{ s3_
 {%- set _ = distributions.append({'title': 'Site storage', 'data_access': 'closed',
     'access_url': local_storage, 'faire': {'stage': stage, 'wanted': 'anything'}}) %}
 {%- endif %}
-{%- if public_at is not none and release != 'none' %}
+{%- if public_at is not none and release_url %}
 {%- set _ = distributions.append({'title': 'Public release', 'data_access': 'open',
     'access_url': public(public_at) | string,
     'faire': {'stage': 'release', 'wanted': 'not metadata=distribution-restrictions=*'}}) %}
@@ -97,7 +102,7 @@ datalad-annex::?type=S3&encryption=none&bucket={{ s3_bucket }}&fileprefix={{ s3_
     path='derivatives/' ~ ident, preview=ident == 'mriqc') | from_json) %}
 {%- endfor %}
 {%- set _ = datasets.append(dataset('study', study_title, {'kind': 'bids-study'}, 'no', 'no',
-    public_at='', path='.') | from_json) %}
+    public_at='study', path='.') | from_json) %}
 
 {%- set sets = [] %}
 {%- for names in session_sets %}{% set _ = sets.append(names.split('+')) %}{% endfor %}

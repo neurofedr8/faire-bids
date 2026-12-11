@@ -256,45 +256,15 @@ local_storage:
   default: ria+file:///data/faire-ria-store
   help: RIA store receiving all content during collection (ria+ssh://... or ria+file://...)
   when: "{{ kind == 'dmp' }}"
-release:
-  type: str
-  choices:
-    No public release: none
-    Hugging Face: huggingface
-    S3 bucket: s3
-  default: none
-  help: Public release of raw BIDS, derivatives and the study dataset
-  when: "{{ kind == 'dmp' }}"
-hf_organisation:
-  type: str
-  validator: >-
-    {% if not (hf_organisation | regex_search('^[A-Za-z0-9_.-]+$')) %}Invalid name{% endif %}
-  default: TODO-org
-  help: Hugging Face organisation
-  when: "{{ kind == 'dmp' and release == 'huggingface' }}"
-hf_prefix:
-  type: str
-  validator: >-
-    {% if not (hf_prefix | regex_search('^[A-Za-z0-9_.-]+$')) %}Invalid name{% endif %}
-  default: TODO-study
-  help: Name of the study's repository; each dataset's is <name>.<dataset>
-  when: "{{ kind == 'dmp' and release == 'huggingface' }}"
-s3_host:
+release_url:
   type: str
   default: ''
-  help: S3 host (empty for AWS)
-  when: "{{ kind == 'dmp' and release == 's3' }}"
-s3_bucket:
-  type: str
   validator: >-
-    {% if not (s3_bucket | regex_search('^[a-z0-9.-]+$')) %}Invalid bucket name{% endif %}
-  default: todo-bucket
-  help: Existing S3 bucket
-  when: "{{ kind == 'dmp' and release == 's3' }}"
-s3_prefix:
-  type: str
-  validator: >-
-    {% if not (s3_prefix | regex_search('^[A-Za-z0-9_./-]*[A-Za-z0-9_-]$')) %}Invalid prefix{% endif %}
-  default: TODO-study
-  help: Prefix of the study in the bucket
-  when: "{{ kind == 'dmp' and release == 's3' }}"
+    {% set url = release_url | replace('{dataset_id}', 'x') %}
+    {% if release_url and '{dataset_id}' not in release_url %}Include {dataset_id}, replaced by each dataset's identifier
+    {% elif release_url and not (url | regex_search('^(https://huggingface[.]co/datasets/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/?|s3://[A-Za-z0-9.-]+(:[0-9]+)?/[a-z0-9.-]+(/[A-Za-z0-9_.-]+)*/?)$')) %}Give a https://huggingface.co/datasets/<org>/<name> or s3://<host>/<bucket>/<prefix> URL{% endif %}
+  help: >-
+    Public release of raw BIDS, derivatives and the study dataset, empty for none:
+    https://huggingface.co/datasets/<org>/<name>.{dataset_id} or
+    s3://<host>/<bucket>/<prefix>/{dataset_id} (the host of AWS is s3.amazonaws.com)
+  when: "{{ kind == 'dmp' }}"

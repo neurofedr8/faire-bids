@@ -21,9 +21,24 @@ tag; the questionnaire exists from `v0.2.0`).
 | session sets | combinations of streams that one session may hold |
 | derivatives | those the MRI data allow |
 | local storage | `ria+file://` or `ria+ssh://` URL of the RIA store |
-| public release | none, Hugging Face or S3 |
+| public release URL | empty for none, see below |
 
 `--data NAME=VALUE` and `--data-file answers.yml` answer in advance; `--defaults` asks nothing.
+
+The public release URL holds `{dataset_id}`, replaced by each dataset's identifier (`bids`,
+`fmriprep`, ..., `study`):
+
+| URL | Release of `fmriprep` |
+|---|---|
+| `https://huggingface.co/datasets/org/mystudy.{dataset_id}` | repository `mystudy.fmriprep` |
+| `s3://s3.amazonaws.com/bucket/mystudy/{dataset_id}` | AWS bucket `bucket`, prefix `mystudy/fmriprep/` |
+| `s3://s3.example.org/mystudy.{dataset_id}` | bucket `mystudy.fmriprep` on `s3.example.org` |
+
+In an `s3://` URL the host always comes first, also for AWS, unlike the AWS CLI. git-annex
+creates a missing bucket if your credentials allow it; otherwise create the buckets first.
+
+Answers are saved in `dmp.answers.yml` beside the plan, also after Ctrl-C: run the same command
+again to resume or, once `dmp.json` is removed, to regenerate it.
 
 ## After bootstrap
 

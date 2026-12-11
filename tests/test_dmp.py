@@ -27,10 +27,12 @@ def plan(**answers):
 
 
 @pytest.mark.parametrize("case", CASES)
-@pytest.mark.parametrize("release", ["none", "huggingface", "s3"])
-def test_plan(case, release):
+@pytest.mark.parametrize("release_url", [
+    "", "https://huggingface.co/datasets/lab/x.{dataset_id}",
+    "s3://s3.amazonaws.com/bucket/x/{dataset_id}"])
+def test_plan(case, release_url):
     answers, streams, derivatives, sets = CASES[case]
-    dmp, datasets = plan(release=release, **answers)
+    dmp, datasets = plan(release_url=release_url, **answers)
     assert sorted(datasets) == sorted([*streams, *derivatives, *DERIVED])
     assert sorted(dmp["faire"]["session_sets"]) == sorted(sets)
     assert [r["identifier"] for r in datasets["bids"]["related_identifier"]] == streams
@@ -39,17 +41,35 @@ def test_plan(case, release):
     assert len(pins) == 1 and pins.pop()[0] == str(ROOT)
     released = {ident for ident, d in datasets.items()
                 for dist in d.get("distribution", []) if dist["faire"]["stage"] == "release"}
-    assert released == (set() if release == "none" else {*derivatives, *DERIVED})
+    assert released == (set() if not release_url else {*derivatives, *DERIVED})
 
 
 def test_answers():
     _, datasets = plan(instruments_dicoms="Prisma1@BC, Skyra2@mtl",
-                       release="huggingface", hf_organisation="lab", hf_prefix="x")
+                       release_url="https://huggingface.co/datasets/lab/x.{dataset_id}/")
     assert [t["faire"] for t in datasets["dicoms"]["technical_resource"]] == [
         {"instrument_id": "Prisma1", "site": "BC"}, {"instrument_id": "Skyra2", "site": "mtl"}]
     urls = [datasets[i]["distribution"][-1]["access_url"] for i in ("bids", "study")]
     assert urls == ["https://huggingface.co/datasets/lab/x.bids",
-                    "https://huggingface.co/datasets/lab/x"]
+                    "https://huggingface.co/datasets/lab/x.study"]
+
+
+S3 = "datalad-annex::?type=S3&encryption=none&bucket="
+
+
+@pytest.mark.parametrize("release_url, location", [
+    ("s3://s3.amazonaws.com/my.bucket/mystudy/{dataset_id}",
+     "my.bucket&fileprefix=mystudy/bids/"),
+    ("s3://s3.example.org/bucket/{dataset_id}",
+     "bucket&fileprefix=bids/&host=s3.example.org&protocol=https&port=443"),
+    ("s3://minio:9000/mystudy.{dataset_id}/",
+     "mystudy.bids&host=minio&protocol=https&port=9000"),
+    ("s3://s3.example.org/mystudy.{dataset_id}/myprefix",
+     "mystudy.bids&fileprefix=myprefix/&host=s3.example.org&protocol=https&port=443"),
+])
+def test_s3_release(release_url, location):
+    _, datasets = plan(release_url=release_url)
+    assert datasets["bids"]["distribution"][-1]["access_url"] == S3 + location
 
 
 @pytest.mark.parametrize("answers", [
@@ -58,6 +78,9 @@ def test_answers():
     {"session_sets": '["beh"]'},
     {"derivatives": "[qsirecon]", "mri_data": "[anat, dwi]"},
     {"local_storage": "/data"},
+    {"release_url": "https://huggingface.co/datasets/lab/x"},
+    {"release_url": "s3://{dataset_id}"},
+    {"release_url": "https://example.org/{dataset_id}"},
 ])
 def test_refused_answers(answers):
     with pytest.raises(Exception, match="cannot render"):

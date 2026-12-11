@@ -10,6 +10,7 @@ Apptainer and network access to the conversion collections.
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import shutil
@@ -175,6 +176,11 @@ def test_session_converted(study, sessions, name):
     for rule, patterns in rules.items():
         for pattern in patterns:
             assert any(fnmatch(f, pattern) for f in files), f"{rule} wrote no {pattern}"
+
+    if "heudiconv" in rules:  # the session's age, from the DICOM headers
+        with (work / f"sub-{SUBJECT}" / f"sub-{SUBJECT}_sessions.tsv").open() as table:
+            ages = {r["session_id"]: r["age"] for r in csv.DictReader(table, delimiter="\t")}
+        assert ages.get(f"ses-{name}", "n/a") != "n/a", ages
 
     # the checks run in a fresh clone of the pushed branch, as a CI job has (files ignored by
     # git, such as tool byproducts, are not there)

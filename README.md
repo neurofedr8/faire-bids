@@ -235,8 +235,10 @@ Start a study's plan from a few questions: streams and instruments, MRI data, se
 derivatives, local storage and public release.
 
 ```
-faire bootstrap https://github.com/neurofedr8/faire-bids.git dmp.json
+faire bootstrap https://github.com/neurofedr8/faire-bids.git dmp.json --vcs-ref main
 ```
+
+`--vcs-ref main` is needed until a release newer than `v0.1.0`.
 
 The `dmp` kind pins every dataset to the version used; edit `dmp.json` for anything else.
 Without DICOMs, `bids` has no heudiconv or defacing rule.

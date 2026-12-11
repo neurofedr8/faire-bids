@@ -19,7 +19,7 @@ the CI variables `FAIRE_GIT_RUNNER` and `FAIRE_DATA_RUNNER`, which the templates
 | `git-only-runner` | faire's git jobs (`faire-plan`, `update`, `status`, `merge`, ...), `forbids-init`, `forbids`, the `bids-validator` checks | git only |
 | `faire-runner` | sync, release, tag, verify | every storage it copies or checks |
 | `sensitive-runner` | conversions of `bids`, defacing, `bids-validator-full` | the sensitive sourcedata |
-| `preproc-runner` | derivative rules, MRIQC included | raw BIDS and derivatives |
+| `preproc-runner` | derivative rules, MRIQC included | defaced raw BIDS and derivatives |
 
 One runner can hold several tags, e.g. all four on a single machine. To change one study's
 tag, edit `.datalad/config` on the dataset's `base` branch: `update` carries it to the
@@ -29,7 +29,6 @@ sessions, and running `faire init` again does not overwrite it.
   executor this needs a privileged container.
 - Give each runner only the storage it reaches in the table, by its mounts and credentials.
   Tags are not access control: whoever edits the CI configuration can pick any tag.
-- One RIA store for all datasets lets every runner mounting it read the sourcedata.
 - `faire-runner` syncs and verifies the streams too, so it can reach sensitive data: host it
   like `sensitive-runner`.
 - Every runner receives `FAIRE_GITLAB_TOKEN`, which can push to protected branches and so
@@ -43,8 +42,64 @@ variables, which reach every runner:
   environment = ["AWS_ACCESS_KEY_ID=<key id>", "AWS_SECRET_ACCESS_KEY=<secret key>"]
 ```
 
-!!! note "TODO"
-    Example runner `config.toml`, CPU, memory and disk needs of each processing step.
+### Setting up a host
+
+`faire runners` renders the deployment of one host and creates its runners in the group, with
+an Owner token of the group (`create_runner` scope; see
+[faire with GitLab](https://neurofedr8.github.io/faire/gitlab/)):
+
+```sh
+export FAIRE_GITLAB_TOKEN=<group access token>
+faire runners https://github.com/neurofedr8/faire-bids.git /srv/faire-runners \
+    --platform gitlab --platform-url https://gitlab.example.org --group <root group>
+cd /srv/faire-runners && docker compose up -d
+```
+
+It asks which roles the host serves, its name, the paths of the stores and whether the S3 keys
+(`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, set in the environment of the command) go to the
+runners that copy to S3. The directory holds `compose.yml`, `config.toml` with the tokens,
+`runners.yml` and your answers. Run the command again to change them: it overwrites the
+rendered files and keeps the tokens.
+
+| Tag | Protected | Executor | Mounts |
+|---|---|---|---|
+| `sensitive-runner` | yes | privileged | sensitive and open stores |
+| `preproc-runner` | yes | privileged | open store |
+| `cache-runner` | yes | one job at a time | cache store, read-write |
+| `faire-runner` | yes | unprivileged | both stores (it verifies streams) |
+| `git-only-runner` | no | privileged | none |
+
+Every runner but `git-only-runner` mounts the cache store read-only. A protected runner takes
+jobs of protected branches and tags only; `git-only-runner` is not, or the pipelines of
+unprotected branches would stay stuck.
+
+- A privileged job can reach its whole host: give `sensitive-runner` a host of its own.
+- Whoever reads `config.toml` or reaches the Docker socket controls the host: keep the directory
+  out of git and readable by its owner.
+- The cache job fills the cache of its own host; other hosts download as without a cache.
+- Without Owner access, create the runners by hand and give each token in
+  `FAIRE_RUNNER_TOKEN_<ROLE>`, e.g. `FAIRE_RUNNER_TOKEN_PREPROC_RUNNER`.
+
+## Storage
+
+Two RIA stores keep undefaced images away from the runners that process derivatives. Their
+`wanted` expressions are opposites, on git-annex's `distribution-restrictions` tag: the
+conversion sets it on anatomical images, the defacing removes it from those it defaced.
+
+| Dataset | Sensitive store | Local storage |
+|---|---|---|
+| streams | everything | - |
+| raw BIDS | tagged content | untagged content |
+| derivatives | - | everything |
+
+| Runner | Sensitive store | Local storage |
+|---|---|---|
+| `sensitive-runner` | yes | yes |
+| `faire-runner` | yes | yes |
+| `preproc-runner` | no | yes |
+| `git-only-runner` | no | no |
+
+A study created with a single store keeps its undefaced images there: nothing moves them.
 
 ## CI/CD variables
 

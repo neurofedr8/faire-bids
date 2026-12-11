@@ -1,0 +1,9 @@
+# Every runner of this host in one gitlab-runner container, which starts the jobs as sibling
+# containers through the Docker socket: whoever controls it controls the host.
+services:
+  gitlab-runner:
+    image: gitlab/gitlab-runner:latest
+    restart: unless-stopped
+    volumes:
+      - ./config.toml:/etc/gitlab-runner/config.toml
+      - /var/run/docker.sock:/var/run/docker.sock

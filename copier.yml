@@ -9,7 +9,7 @@ kind:
   type: str
   help: Dataset kind to render, or `dmp` to start a study's ma-DMP
   choices: [dicom-stream, physio-stream, eyetracking-stream, mrs-stream, ephys-stream, beh-stream, bids, fmriprep,
-            smriprep, mriqc, qsiprep, qsirecon, bids-study, dmp]
+            smriprep, mriqc, qsiprep, qsirecon, bids-study, dmp, runners]
 
 # --- streams (faire provides dataset_id, title, site, instrument_id, instance) ---
 # The placement must match the input patterns of the bids rules:
@@ -263,3 +263,49 @@ release_url:
     https://huggingface.co/datasets/<org>/<name>.{dataset_id} or
     s3://<host>/<bucket>/<prefix>/{dataset_id} (the host of AWS is s3.amazonaws.com)
   when: "{{ kind == 'dmp' }}"
+
+# --- runners: the CI runners of one host (`faire runners`) ---
+roles:
+  type: str
+  multiselect: true
+  choices:
+    sensitive-runner: sensitive-runner
+    preproc-runner: preproc-runner
+    cache-runner: cache-runner
+    faire-runner: faire-runner
+    git-only-runner: git-only-runner
+  default: "[git-only-runner]"
+  help: Runners this host serves; keep `sensitive-runner` on a host of its own
+  when: "{{ kind == 'runners' }}"
+host:
+  type: str
+  default: host1
+  help: Name of this host, in the description of its runners
+  when: "{{ kind == 'runners' }}"
+gitlab_url:
+  type: str
+  default: https://gitlab.example.org
+  help: GitLab server the runners register to
+  when: "{{ kind == 'runners' }}"
+open_store:
+  type: str
+  default: /data/faire-ria-store
+  help: Path on this host of the store holding the open content
+  when: "{{ kind == 'runners' and ('preproc-runner' in roles or 'faire-runner' in roles or 'sensitive-runner' in roles) }}"
+sensitive_store:
+  type: str
+  default: /data/faire-sensitive-store
+  help: Path on this host of the store holding the sensitive content
+  when: "{{ kind == 'runners' and ('faire-runner' in roles or 'sensitive-runner' in roles) }}"
+cache_store:
+  type: str
+  default: /data/faire-cache
+  help: Path on this host of the local collection cache
+  when: "{{ kind == 'runners' }}"
+s3_secrets:
+  type: bool
+  default: false
+  help: >-
+    Give `sensitive-runner` and `faire-runner` the S3 keys AWS_ACCESS_KEY_ID and
+    AWS_SECRET_ACCESS_KEY of the environment of `faire runners`
+  when: "{{ kind == 'runners' }}"

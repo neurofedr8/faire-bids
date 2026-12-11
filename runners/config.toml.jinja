@@ -1,0 +1,43 @@
+{#- role: privileged, one job at a time, secrets, volumes (cache: ro, or rw for the filling one) -#}
+{%- set table = {
+  'sensitive-runner': {'privileged': true, 's3': true, 'volumes': [open_store, sensitive_store]},
+  'preproc-runner': {'privileged': true, 's3': false, 'volumes': [open_store]},
+  'cache-runner': {'privileged': false, 's3': false, 'volumes': []},
+  'faire-runner': {'privileged': false, 's3': true, 'volumes': [open_store, sensitive_store]},
+  'git-only-runner': {'privileged': true, 's3': false, 'volumes': []},
+} %}
+concurrent = 4
+{% for role in roles %}
+{%- set r = table[role] %}
+[[runners]]
+  name = "{{ role }}@{{ host }}"
+  url = "{{ gitlab_url }}"
+  token = "@TOKEN:{{ role }}@"
+  executor = "docker"
+{%- if role == 'cache-runner' %}
+  limit = 1
+{%- endif %}
+  environment = [
+{%- if role != 'git-only-runner' %}
+    "FAIRE_COLLECTION_CACHE=ria+file://{{ cache_store }}",
+{%- endif %}
+{%- if r['s3'] and s3_secrets %}
+    "AWS_ACCESS_KEY_ID=@ENV:AWS_ACCESS_KEY_ID@",
+    "AWS_SECRET_ACCESS_KEY=@ENV:AWS_SECRET_ACCESS_KEY@",
+{%- endif %}
+  ]
+  [runners.docker]
+    image = "alpine:3"
+    privileged = {{ r['privileged'] | lower }}
+    volumes = [
+{%- for v in r['volumes'] %}
+      "{{ v }}:{{ v }}",
+{%- endfor %}
+{%- if role == 'cache-runner' %}
+      "{{ cache_store }}:{{ cache_store }}",
+{%- elif role != 'git-only-runner' %}
+      "{{ cache_store }}:{{ cache_store }}:ro",
+{%- endif %}
+    ]
+
+{% endfor %}

@@ -1,0 +1,10 @@
+{#- name: the key of the runner, and its token in config.toml (`@TOKEN:name@`) -#}
+{%- set protected = {'sensitive-runner': true, 'preproc-runner': true, 'cache-runner': true,
+                     'faire-runner': true, 'git-only-runner': false} %}
+{%- for role in roles %}
+{{ role }}:
+  description: {{ role }}@{{ host }}
+  tags: [{{ role }}]
+  protected: {{ protected[role] | lower }}
+  run_untagged: {{ 'true' if role == 'git-only-runner' else 'false' }}
+{%- endfor %}

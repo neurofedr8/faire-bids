@@ -38,7 +38,7 @@ STREAM_SESSION = {"dicoms": "01", "physio": "01", "beh": "01",
 # Streams under test; FAIRE_BIDS_TEST_STREAMS=dicoms (comma separated) narrows the run.
 STREAMS = tuple(os.environ.get("FAIRE_BIDS_TEST_STREAMS", "dicoms,physio,ephys,beh").split(","))
 SESSIONS = sorted({STREAM_SESSION[s] for s in STREAMS})
-RULES = {"dicoms": ("heudiconv", "deface"), "physio": ("phys2bids",),
+RULES = {"dicoms": ("heudiconv", "deface", "anonymize"), "physio": ("phys2bids",),
          "ephys": ("mieeg2bids",), "beh": ("beh2bids",)}
 
 
@@ -56,6 +56,7 @@ OUTPUTS = {
     "beh2bids": [f"{S}/func/sub-01_ses-SES_task-{TASK}*_events.tsv",
                  f"{S}/beh/sub-01_ses-SES_task-{TASK_WITHOUT_BOLD}_beh.tsv"],
     "deface": [f"{S}/anat/sub-01_ses-SES_*T1w.nii.gz"],
+    "anonymize": [f"{S}/sub-01_ses-SES_scans.tsv"],
 }
 
 
@@ -167,7 +168,7 @@ def run_waves(work: Path) -> list[str]:
 def test_session_converted(study, sessions, name):
     work, rules = sessions[name], session_rules(name)
     ran = run_waves(work)
-    for rule in ("phys2bids", "beh2bids", "deface"):  # `faire-after = heudiconv`
+    for rule in ("phys2bids", "beh2bids", "deface", "anonymize"):  # `faire-after = heudiconv`
         if rule in rules and "heudiconv" in rules:
             assert ran.index(rule) > ran.index("heudiconv"), f"{rule} ran before heudiconv: {ran}"
     assert sorted(ran) == sorted(rules), ran

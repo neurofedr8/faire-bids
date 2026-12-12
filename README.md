@@ -60,7 +60,7 @@ flowchart TD
     end
     dicoms -. "push: update opens or updates the session" .-> rsession
     beh -. "push: update opens or updates the session" .-> rsession
-    dicoms -- "heudiconv, then deface (skullduggery)" --> rsession
+    dicoms -- "heudiconv, then deface (skullduggery), anonymize dates" --> rsession
     beh -- "beh2bids (after heudiconv)" --> rsession
 
     subgraph fmriprep ["derivatives/fmriprep"]
@@ -98,7 +98,7 @@ flowchart TD
     dicoms -. "push: update opens or updates the session" .-> rsession
     ephys -- "mieeg2bids (MNE-BIDS)" --> rsession
     beh -- beh2bids --> rsession
-    dicoms -- "heudiconv, then deface (skullduggery)" --> rsession
+    dicoms -- "heudiconv, then deface (skullduggery), anonymize dates" --> rsession
 
     subgraph smriprep ["derivatives/smriprep"]
         ssession["convert/#60;sample#62;"] -- "bids-validator, review, faire merge" --> sdev[dev]
@@ -241,7 +241,13 @@ faire bootstrap https://github.com/neurofedr8/faire-bids.git dmp.json --vcs-ref 
 `--vcs-ref main` is needed until a release newer than `v0.1.0`.
 
 The `dmp` kind pins every dataset to the version used; edit `dmp.json` for anything else.
-Without DICOMs, `bids` has no heudiconv or defacing rule.
+Without DICOMs, `bids` has no heudiconv, defacing or `anonymize` rule.
+
+The `anonymize` rule (`code/containers/src/anonymize/dates.py`, on `sensitive-runner`) runs after
+heudiconv and `mieeg2bids`: the `acq_time` values of the session's `scans.tsv` become relative to the
+participant's first anonymized session (`1800-01-01`), keeping intervals and times of day, and the
+restriction is lifted from the new file so derivative rules can read it. Two sessions of a new
+participant anonymized at the same time each take their own first scan as origin.
 
 [`madmp.json`](madmp.json) is a starting ma-DMP for a whole study: DICOM, physio,
 eye-tracking, raw MRS, electrophysiology and behavioral streams, raw BIDS, the four derivatives and the study dataset, all from this

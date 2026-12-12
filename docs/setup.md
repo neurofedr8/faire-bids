@@ -84,7 +84,11 @@ unprotected branches would stay stuck.
 
 Two RIA stores keep undefaced images away from the runners that process derivatives. Their
 `wanted` expressions are opposites, on git-annex's `distribution-restrictions` tag: the
-conversion sets it on anatomical images, the defacing removes it from those it defaced.
+conversion sets it on anatomical images, the defacing removes it from those it defaced. The
+conversion also tags each session's `scans.tsv`; the `anonymize` rule rewrites its acquisition
+dates relative to the participant's first scan (`1800-01-01`, a session acquired earlier
+getting earlier dates), then removes the tag from the new content. The file with the real dates
+stays in the sensitive store.
 
 | Dataset | Sensitive store | Local storage |
 |---|---|---|

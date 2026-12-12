@@ -112,6 +112,21 @@
 	faire-artifact = work/reports/sub-{subject}/ses-{session}/figures
 	faire-report = work/reports/sub-{subject}*.html
 	faire-runner = sensitive-runner
+# Acquisition dates of the session's scans.tsv relative to the participant's first scan
+# (1800-01-01), then the restriction lifted from the new content: the real dates stay in the
+# sensitive store. After the rules that add rows to scans.tsv.
+[datalad "containers.anonymize"]
+	image = code/containers/images/heudiconv.sif
+	cmdexec = code/containers/scripts/singularity_cmd exec --no-home --cleanenv --bind /tmp:/root/.cache/datalad {img} {cmd}
+	faire-sourcedata = .
+	faire-input = sub-{subject}/ses-{session}/sub-{subject}_ses-{session}_scans.tsv
+	faire-output = sub-{subject}/ses-{session}/sub-{subject}_ses-{session}_scans.tsv
+	faire-after = heudiconv
+{%- if ephys_stream %}
+	faire-after = mieeg2bids
+{%- endif %}
+	faire-cmd = python code/containers/src/anonymize/dates.py --bids-path ./ --subject {subject} --session {session}
+	faire-runner = sensitive-runner
 {%- endif %}
 {%- if dicom_stream or ephys_stream %}
 # Protocol compliance (forbids): after each merge into `pilot`, `forbids init` learns the

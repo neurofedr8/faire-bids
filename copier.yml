@@ -11,12 +11,27 @@ kind:
   choices: [dicom-stream, physio-stream, eyetracking-stream, mrs-stream, ephys-stream, beh-stream, bids, fmriprep,
             smriprep, mriqc, qsiprep, qsirecon, bids-study, dmp, runners]
 
+# --- samples: what one pull request converts (set by `dmp`, passed to every dataset) ---
+sample_entities:
+  type: str
+  default: subject+session
+  choices:
+    "Subject and session (sub-X/ses-Y)": subject+session
+    "Subject only (sub-X)": subject
+  help: >-
+    Entities identifying a sample, as dmp.faire.sample_entities: one session of a subject, or
+    all the data of a subject
+  when: "{{ kind not in ['runners', 'bids-study'] }}"
+
 # --- streams (faire provides dataset_id, title, site, instrument_id, instance) ---
 # The placement must match the input patterns of the bids rules:
-# sourcedata/<stream>/<instance>/sub-{subject}/ses-{session}/...
+# sourcedata/<stream>/<instance>/sub-{subject}[/ses-{session}]/...
 item_pattern:
   type: str
-  default: 'sub-(?P<subject>[A-Za-z0-9]+)_ses-(?P<session>[A-Za-z0-9]+)(?P<pilot>_pilot)?'
+  default: >-
+    {{ 'sub-(?P<subject>[A-Za-z0-9]+)_ses-(?P<session>[A-Za-z0-9]+)(?P<pilot>_pilot)?'
+       if sample_entities == 'subject+session'
+       else 'sub-(?P<subject>[A-Za-z0-9]+)(?P<pilot>_pilot)?' }}
   help: >-
     Regex matching the identifier of a received item (see entities_from); named groups are
     the sample entities, plus optional `instrument` and `pilot`
@@ -49,7 +64,7 @@ dicom_instrument_format:
   when: "{{ kind.endswith('-stream') and instrument_from == 'dicom' }}"
 place_format:
   type: str
-  default: 'sub-{subject}/ses-{session}'
+  default: "{{ 'sub-{subject}/ses-{session}' if sample_entities == 'subject+session' else 'sub-{subject}' }}"
   help: Path of an item in the stream instance, from its entities
   when: "{{ kind.endswith('-stream') }}"
 
@@ -227,7 +242,7 @@ session_sets:
     {%- set others = ['dicoms', 'physio', 'eyetracking', 'raw-mrs', 'ephys'] | select('in', streams) | list -%}
     [{% for s in others %}"{{ s }}{{ '+beh' if 'beh' in streams }}",{% endfor %}
     {%- if 'beh' in streams %}"beh"{% endif %}]
-  help: Combinations of streams that one session may hold
+  help: Combinations of streams that one sample (a session, or a subject) may hold
   when: "{{ kind == 'dmp' }}"
 derivatives:
   type: str

@@ -116,6 +116,22 @@ data, which sMRIPrep processes. An EEG session held
 apart from the MRI session gets its own branch; EEG recorded in the scanner joins the MRI
 session, which needs a set holding both streams, as in [`madmp.json`](madmp.json).
 
+## Samples: subject or subject and session
+
+A sample is what one pull request converts. The `sample_entities` answer, asked by `dmp` and
+written to `dmp.faire.sample_entities`, is `subject+session` (default: `sub-X/ses-Y`, one session
+per pull request) or `subject` (`sub-X`, all the data of a subject in one pull request). The `dmp`
+template passes it to every dataset, and it sets:
+
+- the default `item_pattern` and `place_format` of the streams, below;
+- the paths of the rules of `bids` and of the derivatives, and the session arguments of their
+  commands (`-ses`, `--session-label`, `--session-id`, `--session`), left out without sessions;
+- the status table of the sources: `sub-{subject}/sub-{subject}_sessions.tsv` with sessions,
+  else a column of `participants.tsv` (`faire.status-*` in the dataset configuration).
+
+A dataset whose answers lack `sample_entities` keeps `subject+session`. Changing it for an
+existing study rewrites every rule path: choose it before the first `faire init`.
+
 ## Streams
 
 `faire index <stream> <directory>` adds each top-level entry of the directory as one item,
@@ -123,7 +139,7 @@ using `.faire/heuristic.py` (static, `shared/heuristic.py`), configured by `.fai
 from these answers:
 
 - `item_pattern`: regex on the item's identifier; its named groups are the sample entities,
-  plus optional `instrument` and `pilot`. Default: `sub-<subject>_ses-<session>[_pilot]`.
+  plus optional `instrument` and `pilot`. Default: `sub-<subject>_ses-<session>[_pilot]`, or `sub-<subject>[_pilot]` for `subject` samples.
 - `entities_from`: the identifier `item_pattern` matches: `dicom` (default for
   `dicom-stream`; the value of DICOM tag `dicom_entities_tag`, default `PatientName`, in the
   item's first DICOM file, needs `pydicom` where indexing runs) or `name` (default otherwise;
@@ -132,9 +148,9 @@ from these answers:
   default `{ManufacturerModelName}{DeviceSerialNumber}`, needs `pydicom` where indexing
   runs), `name` (the `instrument` group), or `single` (default otherwise; the stream's only
   instrument).
-- `place_format`: placement in the instance, default `sub-{subject}/ses-{session}`. The
-  `bids` rules read `sourcedata/<stream>/*/sub-{subject}/ses-{session}/*`: change both
-  together.
+- `place_format`: placement in the instance, default `sub-{subject}/ses-{session}` (`sub-{subject}`
+  for `subject` samples). The `bids` rules read `sourcedata/<stream>/*/sub-{subject}/ses-{session}/*`:
+  change both together.
 
 Instrument identifiers in the ma-DMP must be what the heuristic returns.
 
@@ -181,7 +197,7 @@ erDiagram
         string type
     }
     FAIRE_DMP {
-        list sample_entities "subject, session"
+        list sample_entities "subject, session or subject"
         list session_sets "streams acquired together"
     }
     DATASET {
@@ -231,7 +247,7 @@ erDiagram
 
 ## Use from a ma-DMP
 
-Start a study's plan from a few questions: streams and instruments, MRI data, session sets,
+Start a study's plan from a few questions: streams and instruments, samples (subject or subject and session), MRI data, session sets,
 derivatives, local storage and public release.
 
 ```

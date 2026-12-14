@@ -1,6 +1,18 @@
+{#- sample_entities is `subject` or `subject+session`: the session level is read only with the latter -#}
+{%- set session = sample_entities == 'subject+session' %}
+{%- set ses = '/ses-{session}' if session else '' %}
+{%- set ses_ = '_ses-{session}' if session else '' -%}
 # Commit dates must not disclose acquisition dates: faire fake-dates every commit and tag.
 [datalad]
 	fake-dates = true
+{%- if not session %}
+# Without sessions, the status of each stream is a column of participants.tsv.
+[faire]
+	status-file = participants.tsv
+	status-key = participant_id
+	status-value = sub-{subject}
+	status-sidecar = participants.json
+{%- endif %}
 # Shared conversion containers. TODO: fill url and revision (also the image paths below).
 [faire "collection.tools"]
 	url = https://git.cpipstudy.org/ni-dataops/bids-containers
@@ -21,7 +33,7 @@
 	image = code/containers/images/heudiconv.sif
 	cmdexec = code/containers/scripts/singularity_cmd exec --no-home --cleanenv --bind /tmp:/root/.cache/datalad {img} {cmd}
 	faire-sourcedata = {{ dicom_stream }}
-	faire-input = sourcedata/{{ dicom_stream }}/*/sub-{subject}/ses-{session}
+	faire-input = sourcedata/{{ dicom_stream }}/*/sub-{subject}{{ ses }}
 	faire-output = ./
 	faire-cmd = python code/containers/src/heudiconv/convert.py --input-path {inputs} --bids-path ./ --heuristics code/containers/src/heudiconv/heuristics_default.py
 	faire-runner = sensitive-runner
@@ -32,12 +44,12 @@
 	image = code/repronim_containers/images/bids/bids-bidsphysio--21.06.24.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ physio_stream }}
-	faire-input = sourcedata/{{ physio_stream }}/*/sub-{subject}/ses-{session}/*
-	faire-output = sub-{subject}/ses-{session}/*/*_physio.*
+	faire-input = sourcedata/{{ physio_stream }}/*/sub-{subject}{{ ses }}/*
+	faire-output = sub-{subject}{{ ses }}/*/*_physio.*
 {%- if dicom_stream %}
 	faire-after = heudiconv
 {%- endif %}
-	faire-cmd = phys2bids -in {inputs} -outdir . -heur code/containers/src/phys2bids/heuristics_default.py -sub {subject} -ses {session}
+	faire-cmd = phys2bids -in {inputs} -outdir . -heur code/containers/src/phys2bids/heuristics_default.py -sub {subject}{{ ' -ses {session}' if session }}
 	faire-runner = sensitive-runner
 {%- endif %}
 {%- if eyetrack_stream %}
@@ -46,12 +58,12 @@
 	image = code/containers/images/eye2bids.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ eyetrack_stream }}
-	faire-input = sourcedata/{{ eyetrack_stream }}/*/sub-{subject}/ses-{session}/*.edf
-	faire-output = sub-{subject}/ses-{session}/func/*_recording-eye*_physio.*
+	faire-input = sourcedata/{{ eyetrack_stream }}/*/sub-{subject}{{ ses }}/*.edf
+	faire-output = sub-{subject}{{ ses }}/func/*_recording-eye*_physio.*
 {%- if dicom_stream %}
 	faire-after = heudiconv
 {%- endif %}
-	faire-cmd = eye2bids --input_file {inputs} --metadata_file {{ eye2bids_metadata }} --output_dir sub-{subject}/ses-{session}/func
+	faire-cmd = eye2bids --input_file {inputs} --metadata_file {{ eye2bids_metadata }} --output_dir sub-{subject}{{ ses }}/func
 	faire-runner = sensitive-runner
 {%- endif %}
 {%- if mrs_stream %}
@@ -60,9 +72,9 @@
 	image = code/containers/images/spec2nii.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ mrs_stream }}
-	faire-input = sourcedata/{{ mrs_stream }}/*/sub-{subject}/ses-{session}/*
-	faire-output = sub-{subject}/ses-{session}/mrs/*
-	faire-cmd = spec2nii {{ mrs_format }} -j -o sub-{subject}/ses-{session}/mrs {inputs}
+	faire-input = sourcedata/{{ mrs_stream }}/*/sub-{subject}{{ ses }}/*
+	faire-output = sub-{subject}{{ ses }}/mrs/*
+	faire-cmd = spec2nii {{ mrs_format }} -j -o sub-{subject}{{ ses }}/mrs {inputs}
 	faire-runner = sensitive-runner
 {%- endif %}
 {%- if ephys_stream %}
@@ -72,12 +84,12 @@
 	image = code/containers/images/mieeg2bids.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ ephys_stream }}
-	faire-input = sourcedata/{{ ephys_stream }}/*/sub-{subject}/ses-{session}
-	faire-output = sub-{subject}/ses-{session}/meg
-	faire-output = sub-{subject}/ses-{session}/eeg
-	faire-output = sub-{subject}/ses-{session}/ieeg
+	faire-input = sourcedata/{{ ephys_stream }}/*/sub-{subject}{{ ses }}
+	faire-output = sub-{subject}{{ ses }}/meg
+	faire-output = sub-{subject}{{ ses }}/eeg
+	faire-output = sub-{subject}{{ ses }}/ieeg
 	faire-output = participants.tsv
-	faire-cmd = mieeg2bids convert --regex '^sub-(?P<subject>{subject})/ses-(?P<session>{session})/(?P<task>[a-z]+)_raw\\.fif$' {inputs}/../.. .
+	faire-cmd = mieeg2bids convert --regex '^sub-(?P<subject>{subject}){% if session %}/ses-(?P<session>{session}){% endif %}/(?P<task>[a-z]+)_raw\\.fif$' {inputs}/..{{ '/..' if session }} .
 	faire-runner = sensitive-runner
 {%- endif %}
 {%- if beh_stream %}
@@ -87,9 +99,9 @@
 	image = code/containers/images/phys2bids.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ beh_stream }}
-	faire-input = sourcedata/{{ beh_stream }}/*/sub-{subject}/ses-{session}
-	faire-output = sub-{subject}/ses-{session}/*/*_events.*
-	faire-output = sub-{subject}/ses-{session}/beh
+	faire-input = sourcedata/{{ beh_stream }}/*/sub-{subject}{{ ses }}
+	faire-output = sub-{subject}{{ ses }}/*/*_events.*
+	faire-output = sub-{subject}{{ ses }}/beh
 {%- if dicom_stream %}
 	faire-after = heudiconv
 {%- endif %}
@@ -102,14 +114,16 @@
 	image = code/containers/images/skullduggery.sif
 	cmdexec = apptainer run --no-home --cleanenv --env TEMPLATEFLOW_HOME=/root/.cache/templateflow --env MPLCONFIGDIR=/root/.cache/matplotlib --bind /tmp:/root/.cache {img} {cmd}
 	faire-sourcedata = .
-	faire-input = sub-{subject}/ses-{session}/anat/*.nii.gz
-	faire-output = sub-{subject}/ses-{session}/anat/*.nii.gz
-	faire-output = sub-{subject}/ses-{session}/anat
+	faire-input = sub-{subject}{{ ses }}/anat/*.nii.gz
+	faire-output = sub-{subject}{{ ses }}/anat/*.nii.gz
+	faire-output = sub-{subject}{{ ses }}/anat
 	faire-after = heudiconv
-	faire-cmd = ./ --participant-label {subject} --session-label {session} --report-dir work/reports --datalad
+	faire-cmd = ./ --participant-label {subject}{{ ' --session-label {session}' if session }} --report-dir work/reports --datalad
 	faire-artifact = work/reports/sub-{subject}*.html
 	faire-artifact = work/reports/sub-{subject}/figures
-	faire-artifact = work/reports/sub-{subject}/ses-{session}/figures
+{%- if session %}
+	faire-artifact = work/reports/sub-{subject}{{ ses }}/figures
+{%- endif %}
 	faire-report = work/reports/sub-{subject}*.html
 	faire-runner = sensitive-runner
 # Acquisition dates of the session's scans.tsv relative to the participant's first scan
@@ -119,13 +133,13 @@
 	image = code/containers/images/heudiconv.sif
 	cmdexec = code/containers/scripts/singularity_cmd exec --no-home --cleanenv --bind /tmp:/root/.cache/datalad {img} {cmd}
 	faire-sourcedata = .
-	faire-input = sub-{subject}/ses-{session}/sub-{subject}_ses-{session}_scans.tsv
-	faire-output = sub-{subject}/ses-{session}/sub-{subject}_ses-{session}_scans.tsv
+	faire-input = sub-{subject}{{ ses }}/sub-{subject}{{ ses_ }}_scans.tsv
+	faire-output = sub-{subject}{{ ses }}/sub-{subject}{{ ses_ }}_scans.tsv
 	faire-after = heudiconv
 {%- if ephys_stream %}
 	faire-after = mieeg2bids
 {%- endif %}
-	faire-cmd = python code/containers/src/anonymize/dates.py --bids-path ./ --subject {subject} --session {session}
+	faire-cmd = python code/containers/src/anonymize/dates.py --bids-path ./ --subject {subject}{{ ' --session {session}' if session }}
 	faire-runner = sensitive-runner
 {%- endif %}
 {%- if dicom_stream or ephys_stream %}
@@ -149,14 +163,14 @@
 	faire-check = blocking
 	faire-stage = collection
 	faire-config = .forbids
-	faire-input = sub-{subject}/ses-{session}/anat/*.json
-	faire-input = sub-{subject}/ses-{session}/func/*.json
-	faire-input = sub-{subject}/ses-{session}/dwi/*.json
-	faire-input = sub-{subject}/ses-{session}/swi/*.json
-	faire-input = sub-{subject}/ses-{session}/fmap/*.json
-	faire-input = sub-{subject}/ses-{session}/eeg/*.json
-	faire-input = sub-{subject}/ses-{session}/meg/*.json
-	faire-cmd = forbids validate . --participant-label {subject} --session-label {session}
+	faire-input = sub-{subject}{{ ses }}/anat/*.json
+	faire-input = sub-{subject}{{ ses }}/func/*.json
+	faire-input = sub-{subject}{{ ses }}/dwi/*.json
+	faire-input = sub-{subject}{{ ses }}/swi/*.json
+	faire-input = sub-{subject}{{ ses }}/fmap/*.json
+	faire-input = sub-{subject}{{ ses }}/eeg/*.json
+	faire-input = sub-{subject}{{ ses }}/meg/*.json
+	faire-cmd = forbids validate . --participant-label {subject}{{ ' --session-label {session}' if session }}
 	faire-runner = git-only-runner
 {%- endif %}
 # First pass on the git part only: no annexed content is fetched, so NIfTI headers and
@@ -179,6 +193,6 @@
 	faire-check = blocking
 	faire-stage = collection
 	faire-after = bids-validator
-	faire-input = sub-{subject}/ses-{session}/**
+	faire-input = sub-{subject}{{ ses }}/**
 	faire-cmd = --config .faire/bids-validator-full.json .
 	faire-runner = sensitive-runner

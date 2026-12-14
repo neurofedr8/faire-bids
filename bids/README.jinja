@@ -1,3 +1,4 @@
+{%- set ses = '/ses-*' if sample_entities == 'subject+session' else '' %}
 # {{ title }}
 
 {{ meta.description or 'TODO: describe the dataset.' }}
@@ -5,27 +6,27 @@
 Contact: {{ meta.contact.name }} <{{ meta.contact.mbox }}>
 
 Raw BIDS dataset converted by faire from the sourcedata streams in `sourcedata/`, one
-session per pull request.
+{{ 'session' if ses else 'subject' }} per pull request.
 
 | Rule | Source | Writes |
 |---|---|---|
-| `heudiconv` | `{{ dicom_stream }}` | `sub-*/ses-*` |
+| `heudiconv` | `{{ dicom_stream }}` | `sub-*{{ ses }}` |
 {%- if physio_stream %}
-| `phys2bids` | `{{ physio_stream }}` | `sub-*/ses-*/func/*_physio.*` |
+| `phys2bids` | `{{ physio_stream }}` | `sub-*{{ ses }}/func/*_physio.*` |
 {%- endif %}
 {%- if eyetrack_stream %}
-| `eye2bids` | `{{ eyetrack_stream }}` | `sub-*/ses-*/func/*_recording-eye*_physio.*` |
+| `eye2bids` | `{{ eyetrack_stream }}` | `sub-*{{ ses }}/func/*_recording-eye*_physio.*` |
 {%- endif %}
 {%- if mrs_stream %}
-| `spec2nii` | `{{ mrs_stream }}` | `sub-*/ses-*/mrs/*` |
+| `spec2nii` | `{{ mrs_stream }}` | `sub-*{{ ses }}/mrs/*` |
 {%- endif %}
 {%- if ephys_stream %}
-| `mne-bids` | `{{ ephys_stream }}` | `sub-*/ses-*/{meg,eeg,ieeg}` |
+| `mne-bids` | `{{ ephys_stream }}` | `sub-*{{ ses }}/{meg,eeg,ieeg}` |
 {%- endif %}
 {%- if beh_stream %}
-| `beh2bids` | `{{ beh_stream }}` | `sub-*/ses-*/func/*_events.*`, `sub-*/ses-*/beh` |
+| `beh2bids` | `{{ beh_stream }}` | `sub-*{{ ses }}/func/*_events.*`, `sub-*{{ ses }}/beh` |
 {%- endif %}
-| `deface` | this dataset | `sub-*/ses-*/anat` (in place) |
+| `deface` | this dataset | `sub-*{{ ses }}/anat` (in place) |
 
 The bids-validator check blocks the merge of a session and the release.
 Containers and conversion heuristics come from `code/containers`.

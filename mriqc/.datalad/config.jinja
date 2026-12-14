@@ -1,6 +1,18 @@
+{#- sample_entities is `subject` or `subject+session`: the session level is read only with the latter -#}
+{%- set session = sample_entities == 'subject+session' %}
+{%- set ses = '/ses-{session}' if session else '' %}
+{%- set ses_ = '_ses-{session}' if session else '' -%}
 # Commit dates must not disclose acquisition dates: faire fake-dates every commit and tag.
 [datalad]
 	fake-dates = true
+{%- if not session %}
+# Without sessions, the status of each stream is a column of participants.tsv.
+[faire]
+	status-file = participants.tsv
+	status-key = participant_id
+	status-value = sub-{subject}
+	status-sidecar = participants.json
+{%- endif %}
 # ReproNim containers at a pinned release. To use another version of a tool, change `image`
 # to another image of this collection (and its version in dataset_description.json).
 [faire "collection.repronim"]
@@ -16,15 +28,15 @@
 	cmdexec = code/containers/scripts/singularity_cmd run {img} {cmd}
 	faire-sourcedata = {{ source }}
 	faire-input = sourcedata/{{ source }}/dataset_description.json
-	faire-input = sourcedata/{{ source }}/sub-{subject}/ses-{session}/**/*.nii.gz
-	faire-output = sub-{subject}/ses-{session}
+	faire-input = sourcedata/{{ source }}/sub-{subject}{{ ses }}/**/*.nii.gz
+	faire-output = sub-{subject}{{ ses }}
 	faire-output = sub-{subject}/figures
-	faire-output = sub-{subject}_ses-{session}_*.html
-	faire-artifact = sub-{subject}_ses-{session}_*.html
+	faire-output = sub-{subject}{{ ses_ }}_*.html
+	faire-artifact = sub-{subject}{{ ses_ }}_*.html
 	faire-artifact = sub-{subject}/figures
-	faire-report = sub-{subject}_ses-{session}_*.html
+	faire-report = sub-{subject}{{ ses_ }}_*.html
 	faire-runner = preproc-runner
-	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-id {session} --no-sub --notrack -w /tmp/work
+	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject}{{ ' --session-id {session}' if session }} --no-sub --notrack -w /tmp/work
 [datalad "containers.bids-validator"]
 	image = code/containers/images/bids/bids-validator--3.0.1.sif
 	cmdexec = code/containers/scripts/singularity_cmd run {img} {cmd}

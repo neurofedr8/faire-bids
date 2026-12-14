@@ -1,6 +1,18 @@
+{#- sample_entities is `subject` or `subject+session`: the session level is read only with the latter -#}
+{%- set session = sample_entities == 'subject+session' %}
+{%- set ses = '/ses-{session}' if session else '' %}
+{%- set ses_ = '_ses-{session}' if session else '' -%}
 # Commit dates must not disclose acquisition dates: faire fake-dates every commit and tag.
 [datalad]
 	fake-dates = true
+{%- if not session %}
+# Without sessions, the status of each stream is a column of participants.tsv.
+[faire]
+	status-file = participants.tsv
+	status-key = participant_id
+	status-value = sub-{subject}
+	status-sidecar = participants.json
+{%- endif %}
 # ReproNim containers at a pinned release. To use another version of a tool, change `image`
 # to another image of this collection (and its version in dataset_description.json).
 [faire "collection.repronim"]
@@ -17,19 +29,21 @@
 	faire-sourcedata = {{ freesurfer_source }}
 {%- endif %}
 	faire-input = sourcedata/{{ source }}/dataset_description.json
-	faire-input = sourcedata/{{ source }}/sub-{subject}/ses-{session}/**
+	faire-input = sourcedata/{{ source }}/sub-{subject}{{ ses }}/**
 {%- if freesurfer_source %}
-	faire-input = sourcedata/{{ freesurfer_source }}/sourcedata/freesurfer/sub-{subject}_ses-{session}/**
+	faire-input = sourcedata/{{ freesurfer_source }}/sourcedata/freesurfer/sub-{subject}{{ ses_ }}/**
 {%- endif %}
-	faire-output = sub-{subject}/ses-{session}
-	faire-output = derivatives/*/sub-{subject}/ses-{session}
-	faire-output = derivatives/*/sub-{subject}_ses-{session}*.html
-	faire-artifact = derivatives/*/sub-{subject}_ses-{session}*.html
+	faire-output = sub-{subject}{{ ses }}
+	faire-output = derivatives/*/sub-{subject}{{ ses }}
+	faire-output = derivatives/*/sub-{subject}{{ ses_ }}*.html
+	faire-artifact = derivatives/*/sub-{subject}{{ ses_ }}*.html
 	faire-artifact = derivatives/*/sub-{subject}/figures
-	faire-artifact = derivatives/*/sub-{subject}/ses-{session}/figures
-	faire-report = derivatives/*/sub-{subject}_ses-{session}*.html
+{%- if session %}
+	faire-artifact = derivatives/*/sub-{subject}{{ ses }}/figures
+{%- endif %}
+	faire-report = derivatives/*/sub-{subject}{{ ses_ }}*.html
 	faire-runner = preproc-runner
-	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject} --session-id {session} --input-type qsiprep --recon-spec {{ recon_spec }}{% if freesurfer_source %} --fs-subjects-dir sourcedata/{{ freesurfer_source }}/sourcedata/freesurfer{% endif %} --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
+	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject}{{ ' --session-id {session}' if session }} --input-type qsiprep --recon-spec {{ recon_spec }}{% if freesurfer_source %} --fs-subjects-dir sourcedata/{{ freesurfer_source }}/sourcedata/freesurfer{% endif %} --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
 # Reconstruction outputs are only partly covered by BIDS-Derivatives: advisory.
 [datalad "containers.bids-validator"]
 	image = code/containers/images/bids/bids-validator--3.0.1.sif

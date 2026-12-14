@@ -89,12 +89,12 @@ datalad-annex::?type=S3&encryption=none&bucket={{ parts[1] }}
 
 {%- set datasets = [] %}
 {%- set sources = [] %}
-{%- set bids = {'kind': 'bids'} %}
+{%- set bids = {'kind': 'bids', 'sample_entities': sample_entities} %}
 {%- for ident, title, kind_, answer, instruments in streams_table %}
 {%- set _ = bids.update({answer: ident if ident in streams else ''}) %}
 {%- if ident in streams %}
 {%- set _ = sources.append(ident) %}
-{%- set _ = datasets.append(dataset(ident, title, {'kind': kind_}, 'yes', 'yes',
+{%- set _ = datasets.append(dataset(ident, title, {'kind': kind_, 'sample_entities': sample_entities}, 'yes', 'yes',
     stage='collection', instruments=instruments, restricted='all') | from_json) %}
 {%- endif %}
 {%- endfor %}
@@ -102,7 +102,7 @@ datalad-annex::?type=S3&encryption=none&bucket={{ parts[1] }}
     stage=['collection', 'accepted'], public_at='bids', sources=sources,
     path='rawbids', restricted='tagged') | from_json) %}
 {%- for ident, title, from_ids, data in derivatives_table if ident in chosen %}
-{%- set answers = {'kind': ident} %}
+{%- set answers = {'kind': ident, 'sample_entities': sample_entities} %}
 {%- set _ = answers.update(data) %}
 {%- set _ = datasets.append(dataset(ident, title, answers, 'yes', 'no',
     stage=['collection', 'accepted'], public_at=ident, sources=from_ids,
@@ -122,6 +122,6 @@ datalad-annex::?type=S3&encryption=none&bucket={{ parts[1] }}
   'dmp_id': {'identifier': 'https://example.org/TODO/dmp', 'type': 'url'},
   'contact': {'name': contact_name, 'mbox': contact_mbox,
               'contact_id': {'identifier': contact_orcid, 'type': 'orcid'}},
-  'faire': {'sample_entities': ['subject', 'session'], 'session_sets': sets},
+  'faire': {'sample_entities': sample_entities.split('+'), 'session_sets': sets},
   'dataset': datasets,
 }} | to_nice_json(indent=2, sort_keys=false, ensure_ascii=false) }}

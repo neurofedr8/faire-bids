@@ -1,6 +1,18 @@
+{#- sample_entities is `subject` or `subject+session`: the session level is read only with the latter -#}
+{%- set session = sample_entities == 'subject+session' %}
+{%- set ses = '/ses-{session}' if session else '' %}
+{%- set ses_ = '_ses-{session}' if session else '' -%}
 # Commit dates must not disclose acquisition dates: faire fake-dates every commit and tag.
 [datalad]
 	fake-dates = true
+{%- if not session %}
+# Without sessions, the status of each stream is a column of participants.tsv.
+[faire]
+	status-file = participants.tsv
+	status-key = participant_id
+	status-value = sub-{subject}
+	status-sidecar = participants.json
+{%- endif %}
 # ReproNim containers at a pinned release. To use another version of a tool, change `image`
 # to another image of this collection (and its version in dataset_description.json).
 [faire "collection.repronim"]
@@ -16,16 +28,16 @@
 	cmdexec = APPTAINER_BIND="$FS_LICENSE:/opt/fs_license.txt" SINGULARITY_BIND="$FS_LICENSE:/opt/fs_license.txt" code/containers/scripts/singularity_cmd run {img} {cmd}
 	faire-sourcedata = {{ source }}
 	faire-input = sourcedata/{{ source }}/dataset_description.json
-	faire-input = sourcedata/{{ source }}/sub-{subject}/ses-{session}/anat/*
-	faire-input = sourcedata/{{ source }}/sub-{subject}/ses-{session}/anat/*_T1w.nii.gz
-	faire-output = sub-{subject}/ses-{session}
-	faire-output = sub-{subject}_ses-{session}*.html
-	faire-artifact = sub-{subject}_ses-{session}*.html
+	faire-input = sourcedata/{{ source }}/sub-{subject}{{ ses }}/anat/*
+	faire-input = sourcedata/{{ source }}/sub-{subject}{{ ses }}/anat/*_T1w.nii.gz
+	faire-output = sub-{subject}{{ ses }}
+	faire-output = sub-{subject}{{ ses_ }}*.html
+	faire-artifact = sub-{subject}{{ ses_ }}*.html
 	faire-artifact = sub-{subject}/figures
-	faire-report = sub-{subject}_ses-{session}*.html
-	faire-output = sourcedata/freesurfer/sub-{subject}_ses-{session}
+	faire-report = sub-{subject}{{ ses_ }}*.html
+	faire-output = sourcedata/freesurfer/sub-{subject}{{ ses_ }}
 	faire-runner = preproc-runner
-	faire-cmd = sourcedata/{{ source }} . participant --anat-only --participant-label {subject} --session-label {session} --subject-anatomical-reference sessionwise --skip-bids-validation --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
+	faire-cmd = sourcedata/{{ source }} . participant --anat-only --participant-label {subject}{{ ' --session-label {session}' if session }} --subject-anatomical-reference sessionwise --skip-bids-validation --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
 [datalad "containers.bids-validator"]
 	image = code/containers/images/bids/bids-validator--3.0.1.sif
 	cmdexec = code/containers/scripts/singularity_cmd run {img} {cmd}

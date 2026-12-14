@@ -36,6 +36,7 @@
 	faire-artifact = sub-{subject}/figures
 	faire-report = sub-{subject}{{ ses_ }}_*.html
 	faire-runner = preproc-runner
+	faire-timeout = 6h
 	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject}{{ ' --session-id {session}' if session }} --no-sub --notrack -w /tmp/work
 [datalad "containers.bids-validator"]
 	image = code/containers/images/bids/bids-validator--3.0.1.sif

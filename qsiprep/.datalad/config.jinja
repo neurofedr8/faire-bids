@@ -37,6 +37,7 @@
 {%- endif %}
 	faire-report = sub-{subject}{{ ses_ }}*.html
 	faire-runner = preproc-runner
+	faire-timeout = 48h
 	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject}{{ ' --session-id {session}' if session }} --subject-anatomical-reference sessionwise --output-resolution {{ output_resolution }} --skip-bids-validation --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
 [datalad "containers.bids-validator"]
 	image = code/containers/images/bids/bids-validator--3.0.1.sif

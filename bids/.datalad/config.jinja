@@ -37,6 +37,7 @@
 	faire-output = ./
 	faire-cmd = python code/containers/src/heudiconv/convert.py --input-path {inputs} --bids-path ./ --heuristics code/containers/src/heudiconv/heuristics_default.py
 	faire-runner = sensitive-runner
+	faire-timeout = 4h
 {%- endif %}
 {%- if physio_stream %}
 # Physiological recordings to BIDS, next to the BOLD runs heudiconv wrote.
@@ -91,6 +92,7 @@
 	faire-output = participants.tsv
 	faire-cmd = mieeg2bids convert --regex '^sub-(?P<subject>{subject}){% if session %}/ses-(?P<session>{session}){% endif %}/(?P<task>[a-z]+)_raw\\.fif$' {inputs}/..{{ '/..' if session }} .
 	faire-runner = sensitive-runner
+	faire-timeout = 4h
 {%- endif %}
 {%- if beh_stream %}
 # Behavioral recordings to BIDS: task events next to the BOLD runs heudiconv wrote, and tasks
@@ -126,6 +128,7 @@
 {%- endif %}
 	faire-report = work/reports/sub-{subject}*.html
 	faire-runner = sensitive-runner
+	faire-timeout = 4h
 # Acquisition dates of the session's scans.tsv relative to the participant's first scan
 # (1800-01-01), then the restriction lifted from the new content: the real dates stay in the
 # sensitive store. After the rules that add rows to scans.tsv.

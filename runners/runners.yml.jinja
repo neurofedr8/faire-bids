@@ -1,10 +1,15 @@
 {#- name: the key of the runner, and its token in config.toml (`@TOKEN:name@`) -#}
 {%- set protected = {'sensitive-runner': true, 'preproc-runner': true, 'cache-runner': true,
                      'faire-runner': true, 'git-only-runner': false} %}
+{#- longest job of a runner, in seconds: the preprocessing rules (`faire-timeout`) run up to 48h -#}
+{%- set maximum_timeout = {'preproc-runner': 259200} %}
 {%- for role in roles %}
 {{ role }}:
   description: {{ role }}@{{ host }}
   tags: [{{ role }}]
   protected: {{ protected[role] | lower }}
   run_untagged: {{ 'true' if role == 'git-only-runner' else 'false' }}
+{%- if role in maximum_timeout %}
+  maximum_timeout: {{ maximum_timeout[role] }}
+{%- endif %}
 {%- endfor %}

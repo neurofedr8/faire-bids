@@ -50,8 +50,11 @@ def test_role(tmp_path, platform, role):
     assert result.exit_code == 0, result.output
     runners = yaml.safe_load((tmp_path / "host" / "runners.yml").read_text())
     protected, apptainer, volumes = EXPECTED[role]
+    # the preprocessing rules run up to 48h (faire-timeout): that runner allows 72h
+    limit = {"maximum_timeout": 259200} if role == "preproc-runner" else {}
     assert runners == {role: {"description": f"{role}@h1", "tags": [role],
-                              "protected": protected, "run_untagged": role == "git-only-runner"}}
+                              "protected": protected, "run_untagged": role == "git-only-runner",
+                              **limit}}
     yaml.safe_load((tmp_path / "host" / "compose.yml").read_text())
     [entry] = tomllib.loads((tmp_path / "host" / "config.toml").read_text())["runners"]
     assert entry["name"] == f"{role}@h1" and entry["token"] == "glrt-1-1"
@@ -66,6 +69,7 @@ def test_role(tmp_path, platform, role):
     assert bool(cache) == (role != "git-only-runner")
     [(spec, _)] = platform.runners.values()
     assert spec.protected is protected and spec.tags == (role,)
+    assert spec.maximum_timeout == limit.get("maximum_timeout")
 
 
 def test_all_roles(tmp_path, platform):

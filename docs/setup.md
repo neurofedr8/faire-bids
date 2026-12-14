@@ -78,6 +78,11 @@ by your own `gitlab-runner run --config config.apptainer.toml`.
 | `faire-runner` | yes | plain | both stores (it verifies streams) |
 | `git-only-runner` | no | Apptainer | none |
 
+The rules of the preprocessing datasets set a job timeout (`faire-timeout`): 16 h for sMRIPrep,
+36 h for fMRIPrep, 48 h for QSIPrep, 24 h for QSIRecon, 6 h for MRIQC. A job ends at the
+`maximum_timeout` of its runner at the latest, which `preproc-runner` sets to 72 h in
+`runners.yml`; change both when your data needs longer.
+
 Every runner but `git-only-runner` mounts the cache store read-only. A protected runner takes
 jobs of protected branches and tags only; `git-only-runner` is not, or the pipelines of
 unprotected branches would stay stuck.

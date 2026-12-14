@@ -10,6 +10,14 @@ from faire.platform.fake import FakePlatform
 
 from conftest import ROOT, VERSION
 
+# FAIRE_ENABLE_REMOTES of each role: git only for the first, the stores it mounts for the rest
+REMOTES = {
+    "sensitive-runner": "collection-* accepted-*",
+    "preproc-runner": "collection-site-* accepted-site-*",
+    "cache-runner": "",
+    "faire-runner": "collection-* accepted-*",
+    "git-only-runner": "",
+}
 ROLES = ["sensitive-runner", "preproc-runner", "cache-runner", "faire-runner", "git-only-runner"]
 # role: protected, runs Apptainer, volumes of the docker executor
 EXPECTED = {
@@ -53,6 +61,7 @@ def test_role(tmp_path, platform, role):
         ["apparmor:unconfined", "seccomp:unconfined"] if apptainer else None)
     assert entry["docker"]["volumes"] == volumes
     assert entry.get("limit") == (1 if role == "cache-runner" else None)
+    assert f"FAIRE_ENABLE_REMOTES={REMOTES[role]}" in entry["environment"]
     cache = [e for e in entry["environment"] if e.startswith("FAIRE_COLLECTION_CACHE")]
     assert bool(cache) == (role != "git-only-runner")
     [(spec, _)] = platform.runners.values()

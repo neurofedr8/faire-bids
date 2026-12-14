@@ -32,6 +32,14 @@ sessions, and running `faire init` again does not overwrite it.
   Tags are not access control: whoever edits the CI configuration can pick any tag.
 - `faire-runner` syncs and verifies the streams too, so it can reach sensitive data: host it
   like `sensitive-runner`.
+- The stores are not enabled by clones (`autoenable=false`), so a host that does not reach
+  one neither fails nor waits for an ssh password. Each runner sets `FAIRE_ENABLE_REMOTES` to
+  the stores of its role: `collection-* accepted-*` for `sensitive-runner` and
+  `faire-runner`, `collection-site-* accepted-site-*` (the open store) for `preproc-runner`,
+  none for `git-only-runner` and `cache-runner`. A listed store that cannot be enabled fails
+  the job. To give one rule or check another list, set `faire-remotes` in its entry. A
+  CI/CD variable of the same name should take precedence over the runner's value (GitLab's
+  variable precedence; not checked on a live instance).
 - Every runner receives `FAIRE_GITLAB_TOKEN`, which can push to protected branches and so
   reach any CI variable: trust every runner you register.
 

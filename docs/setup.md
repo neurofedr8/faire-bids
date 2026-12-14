@@ -26,7 +26,8 @@ tag, edit `.datalad/config` on the dataset's `base` branch: `update` carries it 
 sessions, and running `faire init` again does not overwrite it.
 
 - All runners that process need Apptainer, `git-only-runner` included. With the Docker
-  executor this needs a privileged container.
+  executor the job container gets the `/dev/fuse` device and no seccomp or AppArmor profile
+  (`--docker-devices`, `--docker-security-opt`); no runner is privileged.
 - Give each runner only the storage it reaches in the table, by its mounts and credentials.
   Tags are not access control: whoever edits the CI configuration can pick any tag.
 - `faire-runner` syncs and verifies the streams too, so it can reach sensitive data: host it
@@ -63,17 +64,18 @@ rendered files and keeps the tokens.
 
 | Tag | Protected | Executor | Mounts |
 |---|---|---|---|
-| `sensitive-runner` | yes | privileged | sensitive and open stores |
-| `preproc-runner` | yes | privileged | open store |
+| `sensitive-runner` | yes | Apptainer | sensitive and open stores |
+| `preproc-runner` | yes | Apptainer | open store |
 | `cache-runner` | yes | one job at a time | cache store, read-write |
-| `faire-runner` | yes | unprivileged | both stores (it verifies streams) |
-| `git-only-runner` | no | privileged | none |
+| `faire-runner` | yes | plain | both stores (it verifies streams) |
+| `git-only-runner` | no | Apptainer | none |
 
 Every runner but `git-only-runner` mounts the cache store read-only. A protected runner takes
 jobs of protected branches and tags only; `git-only-runner` is not, or the pipelines of
 unprotected branches would stay stuck.
 
-- A privileged job can reach its whole host: give `sensitive-runner` a host of its own.
+- A job without seccomp and AppArmor confinement is weakly isolated from its host: give
+  `sensitive-runner` a host of its own.
 - Whoever reads `config.toml` or reaches the Docker socket controls the host: keep the directory
   out of git and readable by its owner.
 - The cache job fills the cache of its own host; other hosts download as without a cache.

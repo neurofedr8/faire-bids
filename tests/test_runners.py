@@ -11,7 +11,7 @@ from faire.platform.fake import FakePlatform
 from conftest import ROOT, VERSION
 
 ROLES = ["sensitive-runner", "preproc-runner", "cache-runner", "faire-runner", "git-only-runner"]
-# role: protected, privileged, volumes of the docker executor
+# role: protected, runs Apptainer, volumes of the docker executor
 EXPECTED = {
     "sensitive-runner": (True, True, ["/o:/o", "/s:/s", "/c:/c:ro"]),
     "preproc-runner": (True, True, ["/o:/o", "/c:/c:ro"]),
@@ -47,13 +47,16 @@ def test_role(tmp_path, platform, role):
     result = run(tmp_path / "host", [role])
     assert result.exit_code == 0, result.output
     runners = yaml.safe_load((tmp_path / "host" / "runners.yml").read_text())
-    protected, privileged, volumes = EXPECTED[role]
+    protected, apptainer, volumes = EXPECTED[role]
     assert runners == {role: {"description": f"{role}@h1", "tags": [role],
                               "protected": protected, "run_untagged": role == "git-only-runner"}}
     yaml.safe_load((tmp_path / "host" / "compose.yml").read_text())
     [entry] = tomllib.loads((tmp_path / "host" / "config.toml").read_text())["runners"]
     assert entry["name"] == f"{role}@h1" and entry["token"] == "glrt-1-1"
-    assert entry["docker"]["privileged"] is privileged
+    assert entry["docker"]["privileged"] is False
+    assert entry["docker"].get("devices") == (["/dev/fuse"] if apptainer else None)
+    assert entry["docker"].get("security_opt") == (
+        ["apparmor:unconfined", "seccomp:unconfined"] if apptainer else None)
     assert entry["docker"]["volumes"] == volumes
     assert entry.get("limit") == (1 if role == "cache-runner" else None)
     cache = [e for e in entry["environment"] if e.startswith("FAIRE_COLLECTION_CACHE")]

@@ -1,10 +1,10 @@
-{#- role: privileged, one job at a time, secrets, volumes (cache: ro, or rw for the filling one) -#}
+{#- role: apptainer (fuse device, no seccomp/apparmor profile; never privileged), one job at a time, secrets, volumes (cache: ro, or rw for the filling one) -#}
 {%- set table = {
-  'sensitive-runner': {'privileged': true, 's3': true, 'volumes': [open_store, sensitive_store]},
-  'preproc-runner': {'privileged': true, 's3': false, 'volumes': [open_store]},
-  'cache-runner': {'privileged': false, 's3': false, 'volumes': []},
-  'faire-runner': {'privileged': false, 's3': true, 'volumes': [open_store, sensitive_store]},
-  'git-only-runner': {'privileged': true, 's3': false, 'volumes': []},
+  'sensitive-runner': {'apptainer': true, 's3': true, 'volumes': [open_store, sensitive_store]},
+  'preproc-runner': {'apptainer': true, 's3': false, 'volumes': [open_store]},
+  'cache-runner': {'apptainer': false, 's3': false, 'volumes': []},
+  'faire-runner': {'apptainer': false, 's3': true, 'volumes': [open_store, sensitive_store]},
+  'git-only-runner': {'apptainer': true, 's3': false, 'volumes': []},
 } %}
 concurrent = 4
 {% for role in roles %}
@@ -28,7 +28,11 @@ concurrent = 4
   ]
   [runners.docker]
     image = "alpine:3"
-    privileged = {{ r['privileged'] | lower }}
+    privileged = false
+{%- if r['apptainer'] %}
+    devices = ["/dev/fuse"]
+    security_opt = ["apparmor:unconfined", "seccomp:unconfined"]
+{%- endif %}
     volumes = [
 {%- for v in r['volumes'] %}
       "{{ v }}:{{ v }}",

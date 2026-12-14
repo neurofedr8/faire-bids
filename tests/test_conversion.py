@@ -164,6 +164,33 @@ def run_waves(work: Path) -> list[str]:
     raise AssertionError(f"still tasks to run after {MAX_WAVES} waves; ran {ran}")
 
 
+def annex_key(work: Path, revision: str, path: str) -> str:
+    """The git-annex key of ``path`` at ``revision``: the target of its symlink, or the pointer
+    of an unlocked file."""
+    return git(work, "show", f"{revision}:{path}").strip().rsplit("/", 1)[-1]
+
+
+def stored(store: Path, key: str) -> bool:
+    """Whether a RIA store holds the annexed content ``key``."""
+    return any(p.is_file() for p in store.rglob(key) if "objects" in p.parts)
+
+
+def assert_undefaced_kept_out_of_open_store(root: Path, work: Path) -> None:
+    """The first version of each anatomical image is the undefaced one (restricted-content): it
+    must be in the sensitive store only, and the defaced one in the open store."""
+    images = [f for f in git(work, "ls-tree", "-r", "--name-only", "HEAD").split()
+              if fnmatch(f, "sub-*/ses-*/anat/*T1w.nii.gz")]
+    assert images, "no anatomical image to check"
+    for image in images:
+        revisions = git(work, "log", "--format=%H", "--", image).split()
+        assert len(revisions) >= 2, f"{image} was not rewritten by the defacing"
+        undefaced, defaced = annex_key(work, revisions[-1], image), annex_key(work, "HEAD", image)
+        assert undefaced != defaced, f"{image} is unchanged by the defacing"
+        assert stored(root / "sensitive-ria", undefaced), f"undefaced {image} not kept"
+        assert not stored(root / "ria", undefaced), f"undefaced {image} reached the open store"
+        assert stored(root / "ria", defaced), f"defaced {image} not in the open store"
+
+
 @pytest.mark.parametrize("name", SESSIONS)
 def test_session_converted(study, sessions, name):
     work, rules = sessions[name], session_rules(name)
@@ -182,6 +209,9 @@ def test_session_converted(study, sessions, name):
         with (work / f"sub-{SUBJECT}" / f"sub-{SUBJECT}_sessions.tsv").open() as table:
             ages = {r["session_id"]: r["age"] for r in csv.DictReader(table, delimiter="\t")}
         assert ages.get(f"ses-{name}", "n/a") != "n/a", ages
+
+    if {"heudiconv", "deface"} <= set(rules):
+        assert_undefaced_kept_out_of_open_store(study[0], work)
 
     # the checks run in a fresh clone of the pushed branch, as a CI job has (files ignored by
     # git, such as tool byproducts, are not there)

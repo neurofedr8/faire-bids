@@ -44,6 +44,27 @@ def test_plan(case, release_url):
     assert released == (set() if not release_url else {*derivatives, *DERIVED})
 
 
+def test_stores():
+    """The design table of `restricted-content`: streams to the sensitive store only, raw BIDS
+    split by the restriction tag, derivatives to the open store; opposite `wanted` expressions."""
+    _, datasets = plan(release_url="https://huggingface.co/datasets/lab/x.{dataset_id}")
+    tagged = "metadata=distribution-restrictions=*"
+
+    def stores(ident):
+        return {d["title"]: (d["faire"]["stage"], d["faire"]["wanted"])
+                for d in datasets[ident]["distribution"] if d["faire"]["stage"] != "release"}
+
+    for stream in ("dicoms", "beh"):
+        assert stores(stream) == {"Sensitive storage": ("collection", "anything")}
+    assert stores("bids") == {"Site storage": (["collection", "accepted"], f"not {tagged}"),
+                              "Sensitive storage": ("collection", tagged)}
+    for derivative in ("fmriprep", "smriprep", "mriqc"):
+        assert stores(derivative) == {"Site storage": (["collection", "accepted"], "anything")}
+    for ident in ("bids", "fmriprep", "study"):  # the public release never gets tagged content
+        released = [d for d in datasets[ident]["distribution"] if d["faire"]["stage"] == "release"]
+        assert [d["faire"]["wanted"] for d in released] == [f"not {tagged}"]
+
+
 def test_answers():
     _, datasets = plan(instruments_dicoms="Prisma1@BC, Skyra2@mtl",
                        release_url="https://huggingface.co/datasets/lab/x.{dataset_id}/")

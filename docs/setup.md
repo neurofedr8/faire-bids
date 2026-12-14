@@ -28,20 +28,16 @@ sessions, and running `faire init` again does not overwrite it.
 - All runners that process need Apptainer, `git-only-runner` included. With the Docker
   executor the job container gets the `/dev/fuse` device and no seccomp or AppArmor profile
   (`--docker-devices`, `--docker-security-opt`); no runner is privileged.
-- Give each runner only the storage it reaches in the table, by its mounts and credentials.
+- Give each runner only the storage it reaches in the table, by its mounts.
   Tags are not access control: whoever edits the CI configuration can pick any tag.
 - `faire-runner` syncs and verifies the streams too, so it can reach sensitive data: host it
   like `sensitive-runner`.
 - Every runner receives `FAIRE_GITLAB_TOKEN`, which can push to protected branches and so
   reach any CI variable: trust every runner you register.
 
-Storage secrets belong in the `config.toml` of the runners that need them, not in CI/CD
-variables, which reach every runner:
-
-```toml
-[[runners]]
-  environment = ["AWS_ACCESS_KEY_ID=<key id>", "AWS_SECRET_ACCESS_KEY=<secret key>"]
-```
+Storage secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) are CI/CD variables of the
+platform, not of the host: `faire runners` neither asks for nor writes them. Mask them and
+limit them to protected branches, so that only pipelines of protected branches receive them.
 
 ### Setting up a host
 
@@ -56,9 +52,7 @@ faire runners https://github.com/neurofedr8/faire-bids.git /srv/faire-runners \
 cd /srv/faire-runners && docker compose up -d
 ```
 
-It asks which roles the host serves, its name, the paths of the stores and whether the S3 keys
-(`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, set in the environment of the command) go to the
-runners that copy to S3. The directory holds `compose.yml`, `config.toml` with the tokens,
+It asks which roles the host serves, its name, and the paths of the stores. The directory holds `compose.yml`, `config.toml` with the tokens,
 `runners.yml` and your answers. Run the command again to change them: it overwrites the
 rendered files and keeps the tokens.
 

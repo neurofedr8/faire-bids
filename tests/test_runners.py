@@ -21,12 +21,6 @@ EXPECTED = {
 }
 
 
-@pytest.fixture(autouse=True)
-def env(monkeypatch):
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "key")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "secret")
-
-
 @pytest.fixture
 def platform(tmp_path, monkeypatch):
     fake = FakePlatform(tmp_path / "platform")
@@ -65,12 +59,10 @@ def test_role(tmp_path, platform, role):
     assert spec.protected is protected and spec.tags == (role,)
 
 
-def test_all_roles_and_secrets(tmp_path, platform):
-    result = run(tmp_path / "host", ROLES, "--data", "s3_secrets=true")
+def test_all_roles(tmp_path, platform):
+    result = run(tmp_path / "host", ROLES)
     assert result.exit_code == 0, result.output
     config = tomllib.loads((tmp_path / "host" / "config.toml").read_text())["runners"]
     assert [e["name"] for e in config] == [f"{r}@h1" for r in ROLES]
-    with_keys = {e["name"].split("@")[0] for e in config
-                 if "AWS_ACCESS_KEY_ID=key" in e["environment"]}
-    assert with_keys == {"sensitive-runner", "faire-runner"}
+    assert not [e for e in config if any(v.startswith("AWS_") for v in e["environment"])]
     assert len({e["token"] for e in config}) == 5

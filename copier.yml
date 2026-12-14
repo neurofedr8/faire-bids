@@ -312,10 +312,3 @@ cache_store:
   default: /data/faire-cache
   help: Path on this host of the local collection cache
   when: "{{ kind == 'runners' }}"
-s3_secrets:
-  type: bool
-  default: false
-  help: >-
-    Give `sensitive-runner` and `faire-runner` the S3 keys AWS_ACCESS_KEY_ID and
-    AWS_SECRET_ACCESS_KEY of the environment of `faire runners`
-  when: "{{ kind == 'runners' }}"

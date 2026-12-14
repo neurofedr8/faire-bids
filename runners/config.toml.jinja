@@ -1,10 +1,10 @@
-{#- role: apptainer (fuse device, no seccomp/apparmor profile; never privileged), one job at a time, secrets, volumes (cache: ro, or rw for the filling one) -#}
+{#- role: apptainer (fuse device, no seccomp/apparmor profile; never privileged), one job at a time, volumes (cache: ro, or rw for the filling one) -#}
 {%- set table = {
-  'sensitive-runner': {'apptainer': true, 's3': true, 'volumes': [open_store, sensitive_store]},
-  'preproc-runner': {'apptainer': true, 's3': false, 'volumes': [open_store]},
-  'cache-runner': {'apptainer': false, 's3': false, 'volumes': []},
-  'faire-runner': {'apptainer': false, 's3': true, 'volumes': [open_store, sensitive_store]},
-  'git-only-runner': {'apptainer': true, 's3': false, 'volumes': []},
+  'sensitive-runner': {'apptainer': true, 'volumes': [open_store, sensitive_store]},
+  'preproc-runner': {'apptainer': true, 'volumes': [open_store]},
+  'cache-runner': {'apptainer': false, 'volumes': []},
+  'faire-runner': {'apptainer': false, 'volumes': [open_store, sensitive_store]},
+  'git-only-runner': {'apptainer': true, 'volumes': []},
 } %}
 concurrent = 4
 {% for role in roles %}
@@ -20,10 +20,6 @@ concurrent = 4
   environment = [
 {%- if role != 'git-only-runner' %}
     "FAIRE_COLLECTION_CACHE=ria+file://{{ cache_store }}",
-{%- endif %}
-{%- if r['s3'] and s3_secrets %}
-    "AWS_ACCESS_KEY_ID=@ENV:AWS_ACCESS_KEY_ID@",
-    "AWS_SECRET_ACCESS_KEY=@ENV:AWS_SECRET_ACCESS_KEY@",
 {%- endif %}
   ]
   [runners.docker]

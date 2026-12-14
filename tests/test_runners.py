@@ -75,3 +75,26 @@ def test_all_roles(tmp_path, platform):
     assert [e["name"] for e in config] == [f"{r}@h1" for r in ROLES]
     assert not [e for e in config if any(v.startswith("AWS_") for v in e["environment"])]
     assert len({e["token"] for e in config}) == 5
+
+
+@pytest.mark.parametrize("slurm", [False, True])
+def test_apptainer_config(tmp_path, platform, slurm):
+    result = run(tmp_path / "host", ROLES, "--data", f"apptainer_slurm={str(slurm).lower()}")
+    assert result.exit_code == 0, result.output
+    text = (tmp_path / "host" / "config.apptainer.toml").read_text()
+    assert "@TOKEN" not in text
+    config = tomllib.loads(text)["runners"]
+    docker = tomllib.loads((tmp_path / "host" / "config.toml").read_text())["runners"]
+    assert [e["name"] for e in config] == [e["name"] for e in docker]
+    assert [e["token"] for e in config] == [e["token"] for e in docker]
+    mode = "slurm" if slurm else "noslurm"
+    for entry in config:
+        assert entry["executor"] == "custom"
+        assert entry["custom"]["run_args"] == ["apptainer", mode]
+        assert entry["custom"]["run_exec"].endswith("/src/run.sh")
+    by_role = {e["name"].split("@")[0]: e for e in config}
+    assert "APPTAINER_EXEC_OPTIONS=--bind /o,/s,/c:/c:ro" in by_role["faire-runner"]["environment"]
+    assert "APPTAINER_EXEC_OPTIONS=--bind /c" in by_role["cache-runner"]["environment"]
+    assert by_role["cache-runner"]["limit"] == 1
+    for e in config:
+        assert any(v.startswith("FAIRE_ENABLE_REMOTES=") for v in e["environment"])

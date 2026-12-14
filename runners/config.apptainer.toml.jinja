@@ -1,0 +1,52 @@
+{#- The same runners as config.toml, as a custom executor running each job in Apptainer (scripts of gitlab-ci-custom-executor-slurm-enroot_apptainer), through Slurm or not. Use one of the two files as /etc/gitlab-runner/config.toml -#}
+{#- remotes, volumes: as config.toml; volumes are bound into the job (cache: ro, or rw for the filling one) -#}
+{%- set table = {
+  'sensitive-runner': {'volumes': [open_store, sensitive_store], 'remotes': 'collection-* accepted-*'},
+  'preproc-runner': {'volumes': [open_store], 'remotes': 'collection-site-* accepted-site-*'},
+  'cache-runner': {'volumes': [], 'remotes': ''},
+  'faire-runner': {'volumes': [open_store, sensitive_store], 'remotes': 'collection-* accepted-*'},
+  'git-only-runner': {'volumes': [], 'remotes': ''},
+} %}
+{%- set scripts = apptainer_dir ~ '/gitlab-ci-custom-executor-slurm-enroot_apptainer/src' %}
+{%- set mode = 'slurm' if apptainer_slurm else 'noslurm' %}
+concurrent = 4
+{% for role in roles %}
+{%- set r = table[role] %}
+{%- set binds = r['volumes'] | list %}
+{%- if role == 'cache-runner' %}{% set binds = binds + [cache_store] %}
+{%- elif role != 'git-only-runner' %}{% set binds = binds + [cache_store ~ ':' ~ cache_store ~ ':ro'] %}{% endif %}
+[[runners]]
+  name = "{{ role }}@{{ host }}"
+  url = "{{ gitlab_url }}"
+  token = "@TOKEN:{{ role }}@"
+  executor = "custom"
+  cache_dir = "{{ apptainer_dir }}/cache/apptainer"
+{%- if role == 'cache-runner' %}
+  limit = 1
+{%- endif %}
+  environment = [
+    "CI_WS={{ apptainer_dir }}/workspace",
+    "APPTAINER_EXEC_OPTIONS=--bind {{ binds | join(',') }}",
+    "FAIRE_ENABLE_REMOTES={{ r['remotes'] }}",
+{%- if role != 'git-only-runner' %}
+    "FAIRE_COLLECTION_CACHE=ria+file://{{ cache_store }}",
+{%- endif %}
+  ]
+  [runners.custom_build_dir]
+    enabled = true
+  [runners.custom]
+    config_exec = "{{ scripts }}/configure.sh"
+    config_args = ["apptainer", "{{ mode }}"]
+    config_exec_timeout = 2000
+    prepare_exec = "{{ scripts }}/prepare.sh"
+    prepare_args = ["apptainer", "{{ mode }}"]
+    prepare_exec_timeout = 200
+    run_exec = "{{ scripts }}/run.sh"
+    run_args = ["apptainer", "{{ mode }}"]
+    cleanup_exec = "{{ scripts }}/cleanup.sh"
+    cleanup_args = ["apptainer", "{{ mode }}"]
+    cleanup_exec_timeout = 200
+    graceful_kill_timeout = 200
+    force_kill_timeout = 200
+
+{% endfor %}

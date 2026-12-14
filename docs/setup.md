@@ -64,6 +64,12 @@ It asks which roles the host serves, its name, and the paths of the stores. The 
 `runners.yml` and your answers. Run the command again to change them: it overwrites the
 rendered files and keeps the tokens.
 
+It also renders `config.apptainer.toml`, the same runners as a custom executor that runs each
+job in Apptainer, through Slurm (`apptainer_slurm`) or not; its scripts are those of
+`gitlab-ci-custom-executor-slurm-enroot_apptainer` under `apptainer_dir`. Use one of the two
+files as `config.toml` of the runner: Docker with `compose.yml`, or the custom executor, started
+by your own `gitlab-runner run --config config.apptainer.toml`.
+
 | Tag | Protected | Executor | Mounts |
 |---|---|---|---|
 | `sensitive-runner` | yes | Apptainer | sensitive and open stores |

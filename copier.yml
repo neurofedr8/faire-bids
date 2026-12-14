@@ -327,3 +327,15 @@ cache_store:
   default: /data/faire-cache
   help: Path on this host of the local collection cache
   when: "{{ kind == 'runners' }}"
+apptainer_dir:
+  type: str
+  default: /scratch/gitlab_apptainer_ci
+  help: >-
+    Directory of the Apptainer custom executor (config.apptainer.toml): holds its scripts,
+    cache and workspace
+  when: "{{ kind == 'runners' }}"
+apptainer_slurm:
+  type: bool
+  default: false
+  help: Run the jobs of config.apptainer.toml through Slurm
+  when: "{{ kind == 'runners' }}"

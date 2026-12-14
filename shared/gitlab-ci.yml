@@ -16,7 +16,10 @@ workflow:
     when: never
   - when: always
 faire-plan:
-  image: $FAIRE_IMAGE
+  image:
+    name: $FAIRE_IMAGE
+    entrypoint:
+    - ''
   tags:
   - $FAIRE_GIT_RUNNER
   before_script:

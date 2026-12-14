@@ -121,7 +121,8 @@ Set on the root group, under *Settings > CI/CD > Variables*.
 | `HF_TOKEN` | Hugging Face release | token with write access to the organisation |
 | `FAIRE_GIT_RUNNER` | optional | overrides `git-only-runner`; empty leaves the jobs untagged |
 | `FAIRE_DATA_RUNNER` | optional | overrides `faire-runner`; empty leaves the jobs untagged |
-| `FAIRE_CACHE_RUNNER` | optional | tag of the runner filling the local collection cache |
+| `FAIRE_CACHE_RUNNER` | optional | tag of the runner filling the local collection cache (`cache-runner`); unset, no cache job runs, so set it only when a host serves that role |
+| `FAIRE_CACHE` | schedule only | `1` in a pipeline schedule on the superdataset's `dev`: the pipeline runs only the cache fill, to refill the cache regularly (see [faire with GitLab](https://neurofedr8.github.io/faire/gitlab/)) |
 
 `FAIRE_COLLECTION_CACHE` is not a group variable: set it in the runner's `config.toml`.
 

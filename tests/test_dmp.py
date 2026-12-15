@@ -93,6 +93,26 @@ def test_s3_release(release_url, location):
     assert datasets["bids"]["distribution"][-1]["access_url"] == S3 + location
 
 
+GROUP = "66980ecfc1e12a49c8f0e42d"
+HF = "https://huggingface.co/datasets/lab/x.{dataset_id}"
+
+
+def released(datasets):
+    return [d["faire"] for ds in datasets.values() for d in ds.get("distribution", [])
+            if d["title"] == "Public release"]
+
+
+def test_hf_resource_group():
+    _, datasets = plan(release_url=HF, hf_resource_group=GROUP)
+    found = released(datasets)
+    assert found and all(f["resource_group"] == GROUP for f in found)
+
+
+def test_hf_resource_group_empty():
+    _, datasets = plan(release_url=HF)
+    assert released(datasets) and all("resource_group" not in f for f in released(datasets))
+
+
 @pytest.mark.parametrize("answers", [
     {"streams": "[]"},
     {"instruments_dicoms": "scanner"},
@@ -102,6 +122,8 @@ def test_s3_release(release_url, location):
     {"release_url": "https://huggingface.co/datasets/lab/x"},
     {"release_url": "s3://{dataset_id}"},
     {"release_url": "https://example.org/{dataset_id}"},
+    {"release_url": HF, "hf_resource_group": "my-group"},
+    {"release_url": "s3://s3.example.org/bucket/{dataset_id}", "hf_resource_group": GROUP},
 ])
 def test_refused_answers(answers):
     with pytest.raises(Exception, match="cannot render"):

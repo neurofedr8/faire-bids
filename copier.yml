@@ -288,6 +288,15 @@ release_url:
     https://huggingface.co/datasets/<org>/<name>.{dataset_id} or
     s3://<host>/<bucket>/<prefix>/{dataset_id} (the host of AWS is s3.amazonaws.com)
   when: "{{ kind == 'dmp' }}"
+hf_resource_group:
+  type: str
+  default: ''
+  validator: >-
+    {% if hf_resource_group and not (hf_resource_group | regex_search('^[0-9a-f]{24}$')) %}Give the 24 lowercase hexadecimal characters of the resource group's ID{% endif %}
+  help: >-
+    Hugging Face resource group (Team & Enterprise plans) the release repositories are created
+    in, empty for none; the ID is in the URL of the group's page on the Hub
+  when: "{{ kind == 'dmp' and release_url.startswith('https://huggingface.co/') }}"
 
 # --- runners: the CI runners of one host (`faire runners`) ---
 roles:

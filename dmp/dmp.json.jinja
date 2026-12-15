@@ -78,9 +78,15 @@ datalad-annex::?type=S3&encryption=none&bucket={{ parts[1] }}
     'access_url': sensitive_storage, 'faire': {'stage': 'collection', 'wanted': wanted}}) %}
 {%- endif %}
 {%- if public_at is not none and release_url %}
+{%- if hf_resource_group | default('') and not release_url.startswith('https://huggingface.co/') %}
+{{- hf_resource_group_needs_a_huggingface_release_url() }}
+{%- endif %}
+{%- set release = {'stage': 'release', 'wanted': 'not metadata=distribution-restrictions=*'} %}
+{%- if hf_resource_group | default('') and release_url.startswith('https://huggingface.co/') %}
+{%- set _ = release.update({'resource_group': hf_resource_group}) %}
+{%- endif %}
 {%- set _ = distributions.append({'title': 'Public release', 'data_access': 'open',
-    'access_url': public(public_at) | string,
-    'faire': {'stage': 'release', 'wanted': 'not metadata=distribution-restrictions=*'}}) %}
+    'access_url': public(public_at) | string, 'faire': release}) %}
 {%- endif %}
 {%- if distributions %}{% set _ = d.update({'distribution': distributions}) %}{% endif %}
 {%- set _ = d.update({'faire': ext}) %}

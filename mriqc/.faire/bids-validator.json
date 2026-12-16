@@ -1,0 +1,7 @@
+{
+  "warning": [
+    {"code": "FILENAME_MISMATCH", "location": "figures/**"},
+    {"code": "ALL_FILENAME_RULES_HAVE_ISSUES",  "location": "figures/**"},
+    {"code": "NOT_INCLUDED", "location":"**/*_timeseries.{tsv,json}"}
+  ]
+}

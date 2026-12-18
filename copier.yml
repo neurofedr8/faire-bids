@@ -348,3 +348,10 @@ apptainer_slurm:
   default: false
   help: Run the jobs of config.apptainer.toml through Slurm
   when: "{{ kind == 'runners' }}"
+apptainer_sbatch_default:
+  type: str
+  default: --cpus-per-task 1 --mem 2G
+  help: >-
+    Default sbatch options (COMMAND_OPTIONS_SBATCH) of the jobs without a `faire-sbatch`; set
+    on the root group when it has no such variable. Add `--partition` or `--account` here
+  when: "{{ kind == 'runners' and apptainer_slurm }}"

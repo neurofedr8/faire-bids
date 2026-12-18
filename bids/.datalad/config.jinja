@@ -37,6 +37,7 @@
 	faire-output = ./
 	faire-cmd = python code/containers/src/heudiconv/convert.py --input-path {inputs} --bids-path ./ --heuristics code/containers/src/heudiconv/heuristics_default.py
 	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 4 --mem 8G
 	faire-timeout = 4h
 {%- endif %}
 {%- if physio_stream %}
@@ -52,6 +53,7 @@
 {%- endif %}
 	faire-cmd = phys2bids -in {inputs} -outdir . -heur code/containers/src/phys2bids/heuristics_default.py -sub {subject}{{ ' -ses {session}' if session }}
 	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 2 --mem 4G
 {%- endif %}
 {%- if eyetrack_stream %}
 # Eye-tracking recordings (EyeLink EDF) to BIDS.
@@ -66,6 +68,7 @@
 {%- endif %}
 	faire-cmd = eye2bids --input_file {inputs} --metadata_file {{ eye2bids_metadata }} --output_dir sub-{subject}{{ ses }}/func
 	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 1 --mem 2G
 {%- endif %}
 {%- if mrs_stream %}
 # Raw MRS to NIfTI-MRS with a BIDS sidecar; the output names follow the input names.
@@ -77,6 +80,7 @@
 	faire-output = sub-{subject}{{ ses }}/mrs/*
 	faire-cmd = spec2nii {{ mrs_format }} -j -o sub-{subject}{{ ses }}/mrs {inputs}
 	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 1 --mem 2G
 {%- endif %}
 {%- if ephys_stream %}
 # MEG, EEG and iEEG recordings of one stream to BIDS (MNE-BIDS): the session's files, and the
@@ -92,6 +96,7 @@
 	faire-output = participants.tsv
 	faire-cmd = mieeg2bids convert --regex '^sub-(?P<subject>{subject}){% if session %}/ses-(?P<session>{session}){% endif %}/(?P<task>[a-z]+)_raw\\.fif$' {inputs}/..{{ '/..' if session }} .
 	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 2 --mem 8G
 	faire-timeout = 4h
 {%- endif %}
 {%- if beh_stream %}
@@ -109,6 +114,7 @@
 {%- endif %}
 	faire-cmd = python ./code/containers/src/behavior/convert.py  --input-path {inputs} --bids-path ./
 	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 1 --mem 2G
 {%- endif %}
 {%- if dicom_stream %}
 # Defacing of the anatomical images heudiconv wrote, in place.
@@ -128,6 +134,7 @@
 {%- endif %}
 	faire-report = work/reports/sub-{subject}*.html
 	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 4 --mem 8G
 	faire-timeout = 4h
 # Acquisition dates of the session's scans.tsv relative to the participant's first scan
 # (1800-01-01), then the restriction lifted from the new content: the real dates stay in the
@@ -144,6 +151,7 @@
 {%- endif %}
 	faire-cmd = python code/containers/src/anonymize/dates.py --bids-path ./ --subject {subject}{{ ' --session {session}' if session }}
 	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 1 --mem 2G
 {%- endif %}
 {%- if dicom_stream or ephys_stream %}
 # Protocol compliance (forbids): after each merge into `pilot`, `forbids init` learns the
@@ -199,3 +207,4 @@
 	faire-input = sub-{subject}{{ ses }}/**
 	faire-cmd = --config .faire/bids-validator-full.json .
 	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 4 --mem 8G

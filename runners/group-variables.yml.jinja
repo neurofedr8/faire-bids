@@ -1,0 +1,4 @@
+{#- CI variables of the root group that `faire runners` creates when missing (never overwritten) -#}
+{%- if apptainer_slurm %}
+COMMAND_OPTIONS_SBATCH: {{ apptainer_sbatch_default | tojson }}
+{%- endif %}

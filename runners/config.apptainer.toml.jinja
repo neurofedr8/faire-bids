@@ -21,6 +21,7 @@ concurrent = 4
   token = "@TOKEN:{{ role }}@"
   executor = "custom"
   cache_dir = "{{ apptainer_dir }}/cache/apptainer"
+  request_concurrency = 4
 {%- if role == 'cache-runner' %}
   limit = 1
 {%- endif %}

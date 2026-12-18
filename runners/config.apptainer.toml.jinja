@@ -7,7 +7,7 @@
   'faire-runner': {'volumes': [open_store, sensitive_store], 'remotes': 'collection-* accepted-*'},
   'git-only-runner': {'volumes': [], 'remotes': ''},
 } %}
-{%- set scripts = apptainer_dir ~ '/gitlab-ci-custom-executor-slurm-enroot_apptainer/src' %}
+{%- set scripts = '/opt/apptainer-runner/src' %}
 {%- set mode = 'slurm' if apptainer_slurm else 'noslurm' %}
 concurrent = 4
 {% for role in roles %}
@@ -20,12 +20,12 @@ concurrent = 4
   url = "{{ gitlab_url }}"
   token = "@TOKEN:{{ role }}@"
   executor = "custom"
-  cache_dir = "{{ apptainer_dir }}/cache/apptainer"
+  cache_dir = "{{ apptainer_workdir }}/cache/apptainer"
 {%- if role == 'cache-runner' %}
   limit = 1
 {%- endif %}
   environment = [
-    "CI_WS={{ apptainer_dir }}/workspace",
+    "CI_WS={{ apptainer_workdir }}/workspace",
     "APPTAINER_EXEC_OPTIONS=--bind {{ binds | join(',') }}",
     "FAIRE_ENABLE_REMOTES={{ r['remotes'] }}",
 {%- if role != 'git-only-runner' %}

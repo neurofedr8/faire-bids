@@ -83,6 +83,12 @@ The rules of the preprocessing datasets set a job timeout (`faire-timeout`): 16 
 `maximum_timeout` of its runner at the latest, which `preproc-runner` sets to 72 h in
 `runners.yml`; change both when your data needs longer.
 
+They also set `faire-sbatch`, the Slurm resources (CPUs, memory) of the job: with the Slurm
+Apptainer executor (`apptainer_slurm`) faire passes it as the `COMMAND_OPTIONS_SBATCH` CI
+variable, adds `-t` from `faire-timeout` and sets `JOB_TIME_SEC`. The values are starting
+points (8–16 CPUs, 16–64 GB); tune them to your cluster and data. Add `--partition` or
+`--account` there, or in a group-level `COMMAND_OPTIONS_SBATCH` for jobs without the key.
+
 Every runner but `git-only-runner` mounts the cache store read-only. A protected runner takes
 jobs of protected branches and tags only; `git-only-runner` is not, or the pipelines of
 unprotected branches would stay stuck.

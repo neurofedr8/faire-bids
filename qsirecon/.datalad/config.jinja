@@ -44,6 +44,7 @@
 	faire-report = derivatives/*/sub-{subject}{{ ses_ }}*.html
 	faire-runner = preproc-runner
 	faire-timeout = 24h
+	faire-sbatch = --cpus-per-task 16 --mem 48G
 	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject}{{ ' --session-id {session}' if session }} --input-type qsiprep --recon-spec {{ recon_spec }}{% if freesurfer_source %} --fs-subjects-dir sourcedata/{{ freesurfer_source }}/sourcedata/freesurfer{% endif %} --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
 # Reconstruction outputs are only partly covered by BIDS-Derivatives: advisory.
 [datalad "containers.bids-validator"]

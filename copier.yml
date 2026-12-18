@@ -308,8 +308,8 @@ roles:
     cache-runner: cache-runner
     faire-runner: faire-runner
     git-only-runner: git-only-runner
-  default: "[git-only-runner]"
-  help: Runners this host serves; keep `sensitive-runner` on a host of its own
+  default: "[sensitive-runner, preproc-runner, faire-runner, cache-runner]"
+  help: Runners this host serves; keep `sensitive-runner` on a host of its own if possible
   when: "{{ kind == 'runners' }}"
 host:
   type: str

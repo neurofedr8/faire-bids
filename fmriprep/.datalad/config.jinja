@@ -36,6 +36,7 @@
 	faire-output = sourcedata/freesurfer/sub-{subject}{{ ses_ }}
 	faire-runner = preproc-runner
 	faire-timeout = 36h
+	faire-sbatch = --cpus-per-task 16 --mem 48G
 	faire-cmd = sourcedata/{{ source }} . participant --participant-label {subject}{{ ' --session-label {session}' if session }} --subject-anatomical-reference first-lex --level resampling --skip-bids-validation --fs-license-file /opt/fs_license.txt -w /tmp/work --notrack
 [datalad "containers.bids-validator"]
 	image = code/containers/images/bids/bids-validator--3.0.1.sif

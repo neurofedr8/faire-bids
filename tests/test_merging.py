@@ -14,7 +14,7 @@ from faire.merging import drivers
 from conftest import render
 
 # the kinds whose sessions are merged; streams only have `dev`
-KINDS = ("bids", "bids-study", "fmriprep", "smriprep", "mriqc", "qsiprep", "qsirecon")
+KINDS = ("bids", "bids-study", "fmriprep", "smriprep", "mriqc", "qsiprep", "qsirecon", "aslprep", "nibabies")
 
 
 @pytest.mark.parametrize("kind", KINDS)

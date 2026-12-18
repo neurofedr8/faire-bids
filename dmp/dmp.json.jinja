@@ -19,6 +19,8 @@
 {%- set derivatives_table = [
   ('fmriprep', 'fMRIPrep derivatives', ['bids'], {'source': 'bids'}),
   ('smriprep', 'sMRIPrep derivatives', ['bids'], {'source': 'bids'}),
+  ('nibabies', 'NiBabies derivatives', ['bids'], {'source': 'bids'}),
+  ('aslprep', 'ASLPrep derivatives', ['bids'], {'source': 'bids'}),
   ('mriqc', 'MRIQC image quality metrics', ['bids'], {'source': 'bids'}),
   ('qsiprep', 'QSIPrep derivatives', ['bids'], {'source': 'bids'}),
   ('qsirecon', 'QSIRecon derivatives', ['qsiprep', 'smriprep'],

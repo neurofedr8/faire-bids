@@ -9,7 +9,7 @@ kind:
   type: str
   help: Dataset kind to render, or `dmp` to start a study's ma-DMP
   choices: [dicom-stream, physio-stream, eyetracking-stream, mrs-stream, ephys-stream, beh-stream, bids, fmriprep,
-            smriprep, mriqc, qsiprep, qsirecon, bids-study, dmp, runners]
+            smriprep, mriqc, qsiprep, qsirecon, aslprep, nibabies, bids-study, dmp, runners]
 
 # --- samples: what one pull request converts (set by `dmp`, passed to every dataset) ---
 sample_entities:
@@ -123,7 +123,7 @@ source:
   type: str
   default: "{{ 'qsiprep' if kind == 'qsirecon' else 'bids' }}"
   help: Identifier of the dataset this one is derived from
-  when: "{{ kind in ['fmriprep', 'smriprep', 'mriqc', 'qsiprep', 'qsirecon'] }}"
+  when: "{{ kind in ['fmriprep', 'smriprep', 'mriqc', 'qsiprep', 'qsirecon', 'aslprep', 'nibabies'] }}"
 output_resolution:
   type: str
   default: "2"
@@ -221,7 +221,7 @@ instruments_beh:
 mri_data:
   type: str
   multiselect: true
-  choices: [anat, func, dwi]
+  choices: [anat, func, dwi, perf]
   validator: >-
     {% if not mri_data %}Choose at least one{% endif %}
   default: "{{ '[anat]' if 'ephys' in streams else '[anat, func]' }}"
@@ -249,13 +249,15 @@ derivatives:
   multiselect: true
   choices: >-
     [{% if 'anat' in mri_data %}smriprep,
-    {% if 'func' in mri_data %}fmriprep,{% endif %}
+    {% if 'func' in mri_data %}fmriprep, nibabies,{% endif %}
+    {% if 'perf' in mri_data %}aslprep,{% endif %}
     {% if 'dwi' in mri_data %}qsiprep, qsirecon,{% endif %}{% endif %} mriqc]
   validator: >-
     {% if 'qsirecon' in derivatives and not ('qsiprep' in derivatives and 'smriprep' in derivatives) %}qsirecon needs qsiprep and smriprep{% endif %}
   default: >-
     [{% if 'dicoms' in streams %}{% if 'anat' in mri_data %}smriprep,
     {% if 'func' in mri_data %}fmriprep,{% endif %}
+    {% if 'perf' in mri_data %}aslprep,{% endif %}
     {% if 'dwi' in mri_data %}qsiprep, qsirecon,{% endif %}{% endif %} mriqc{% endif %}]
   help: Derivatives to produce
   when: "{{ kind == 'dmp' and 'dicoms' in streams }}"

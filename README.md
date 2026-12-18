@@ -16,6 +16,8 @@ answer selects the template:
 | `smriprep` | anatomical derivatives of `bids` (fMRIPrep `--anat-only`) | ReproNim | blocking |
 | `mriqc` | MRIQC image quality metrics and reports of `bids`, a preview dataset (runs while a session is under review) | ReproNim | blocking |
 | `qsiprep` | QSIPrep derivatives of `bids` | ReproNim | blocking |
+| `aslprep` | ASLPrep derivatives of `bids` (arterial spin labeling, `perf`) | ReproNim | blocking |
+| `nibabies` | NiBabies derivatives of `bids` (infant fMRI and anatomical) | ReproNim | blocking |
 | `qsirecon` | QSIRecon derivatives of `qsiprep` (and FreeSurfer of `smriprep`) | ReproNim | advisory |
 | `bids-study` | the BIDS [study dataset](https://bids-specification.readthedocs.io/en/stable/common-principles.html#study-dataset) (`DatasetType: study`) | none | none |
 

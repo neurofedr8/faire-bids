@@ -4,7 +4,7 @@ One dataset per derivative, at `derivatives/<dataset id>` in the study. Each pro
 session on its own branch from its source dataset, on `preproc-runner`, with the container
 and resources below, and is checked by `bids-validator` before merge. The derivatives
 offered depend on the MRI data of the study: `anat` (sMRIPrep, MRIQC), `func` (fMRIPrep),
-`dwi` (QSIPrep, QSIRecon).
+`dwi` (QSIPrep, QSIRecon), `perf` (ASLPrep). NiBabies replaces fMRIPrep and sMRIPrep for infants.
 
 ## Workflow
 
@@ -32,6 +32,8 @@ configured by default: see [Reuse sMRIPrep outputs](#reuse-smriprep-outputs).
 | func | `fmriprep` | [fMRIPrep](https://fmriprep.org) 25.2.5, resampling level, first-lexicographic anatomical reference; FreeSurfer to `sourcedata/freesurfer` | `bids` | 16 CPU, 48 G, 36 h |
 | dwi | `qsiprep` | [QSIPrep](https://qsiprep.readthedocs.io) 26.0.0, sessionwise anatomical reference, `output_resolution` answer (default 2 mm) | `bids` | 16 CPU, 64 G, 48 h |
 | dwi | `qsirecon` | [QSIRecon](https://qsirecon.readthedocs.io) 26.0.0, `recon_spec` answer (default `mrtrix_multishell_msmt_ACT-hsvs`); `*-hsvs` specs read FreeSurfer from `freesurfer_source` (default `smriprep`) | `qsiprep` | 16 CPU, 48 G, 24 h |
+| perf | `aslprep` | [ASLPrep](https://aslprep.readthedocs.io) 26.0.3 | `bids` | 8 CPU, 32 G, 24 h |
+| func | `nibabies` | [NiBabies](https://nibabies.readthedocs.io) 25.2.1, infant age read from `participants.tsv` or `sessions.tsv`; FreeSurfer to `sourcedata/freesurfer` | `bids` | 16 CPU, 64 G, 48 h |
 | any image | `mriqc` | [MRIQC](https://mriqc.readthedocs.io) 24.0.2, image quality metrics and reports | `bids` | 8 CPU, 16 G, 6 h |
 
 `qsirecon` requires `qsiprep` and `smriprep`. sMRIPrep runs from the fMRIPrep image, at the
@@ -42,7 +44,7 @@ Each derivative also:
 - publishes the session's HTML reports as CI artifacts and links them from the pull request;
 - needs the CI variable `FS_LICENSE` (FreeSurfer license, type *file*), except MRIQC;
 - runs on a session when its inputs exist: the session's `dataset_description.json` and files,
-  and the images of its modality (`func/*_bold.nii.gz`, `dwi/*_dwi.nii.gz`, `anat/*_T1w.nii.gz`).
+  and the images of its modality (`func/*_bold.nii.gz`, `dwi/*_dwi.nii.gz`, `perf/*_asl.nii.gz`, `anat/*_T1w.nii.gz`).
 
 ## Preview dataset
 
@@ -54,7 +56,7 @@ once the `rawbids` session did. Adding events or physio to the session does not 
 
 | Dataset | `bids-validator` | Configuration |
 |---|---|---|
-| `fmriprep`, `smriprep`, `qsiprep` | blocking, collection and release | none |
+| `fmriprep`, `smriprep`, `qsiprep`, `aslprep`, `nibabies` | blocking, collection and release | none |
 | `mriqc` | blocking, collection and release | `.faire/bids-validator.json` |
 | `qsirecon` | advisory: reconstruction outputs are only partly covered by BIDS-Derivatives | none |
 

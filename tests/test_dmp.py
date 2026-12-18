@@ -14,6 +14,8 @@ CASES = {
                  [["dicoms", "beh"], ["beh"]]),
     "diffusion": ({"streams": "[dicoms]", "mri_data": "[anat, dwi]"}, ["dicoms"],
                   ["smriprep", "mriqc", "qsiprep", "qsirecon"], [["dicoms"]]),
+    "perfusion": ({"streams": "[dicoms]", "mri_data": "[anat, perf]"}, ["dicoms"],
+                  ["smriprep", "aslprep", "mriqc"], [["dicoms"]]),
     "meg": ({"streams": "[beh, ephys, dicoms]"}, ["dicoms", "ephys", "beh"],
             ["smriprep", "mriqc"], [["dicoms", "beh"], ["ephys", "beh"], ["beh"]]),
     "behavior": ({"streams": "[beh]"}, ["beh"], [], [["beh"]]),

@@ -9,7 +9,7 @@ from faire.validate import validate
 
 from conftest import ROOT, VERSION, render
 
-RULED = ["bids", "fmriprep", "smriprep", "mriqc", "qsiprep", "qsirecon"]
+RULED = ["bids", "fmriprep", "smriprep", "mriqc", "qsiprep", "qsirecon", "aslprep", "nibabies"]
 STATUS = ("status-file", "status-key", "status-value", "status-sidecar")
 
 

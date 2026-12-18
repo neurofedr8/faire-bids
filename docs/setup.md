@@ -65,7 +65,8 @@ It asks which roles the host serves, its name, and the paths of the stores. The 
 rendered files and keeps the tokens.
 
 It also renders `config.apptainer.toml`, the same runners as a custom executor that runs each
-job in Apptainer, through Slurm (`apptainer_slurm`) or not; its scripts are those of
+job in Apptainer, through Slurm (`apptainer_slurm`) or not (`git-only-runner`, `faire-runner` and `cache-runner`
+always run on the host, as their jobs are light or I/O-bound; their `limit` keeps the login node light); its scripts are those of
 `gitlab-ci-custom-executor-slurm-enroot_apptainer`, expected in `/opt/apptainer-runner/src`; `apptainer_workdir` holds its cache and workspace. Use one of the two
 files as `config.toml` of the runner: Docker with `compose.yml`, or the custom executor, started
 by your own `gitlab-runner run --config config.apptainer.toml`.

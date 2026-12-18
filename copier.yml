@@ -346,7 +346,9 @@ apptainer_workdir:
 apptainer_slurm:
   type: bool
   default: false
-  help: Run the jobs of config.apptainer.toml through Slurm
+  help: >-
+    Run the jobs of config.apptainer.toml through Slurm, except those of git-only-runner,
+    faire-runner and cache-runner, which are light or I/O-bound and stay on this host
   when: "{{ kind == 'runners' }}"
 apptainer_sbatch_default:
   type: str

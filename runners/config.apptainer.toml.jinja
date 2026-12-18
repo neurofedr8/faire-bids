@@ -8,10 +8,21 @@
   'git-only-runner': {'volumes': [], 'remotes': ''},
 } %}
 {%- set scripts = '/opt/apptainer-runner/src' %}
-{%- set mode = 'slurm' if apptainer_slurm else 'noslurm' %}
-concurrent = 4
+{#- light or I/O-bound runners stay on the host (the login node), whatever `apptainer_slurm` says -#}
+{%- set host_only = ['git-only-runner', 'faire-runner', 'cache-runner'] %}
+{#- jobs at once, per runner. The host-only roles share the login node: git-only-runner clones and reads
+    git metadata, faire-runner reads the location log (`fsck --fast` downloads nothing), cache-runner moves
+    data, one at a time. The others wait in the Slurm queue (cheap here), or run on this host without
+    Slurm: one at a time then. `concurrent` is their sum. -#}
+{%- set heavy = 4 if apptainer_slurm else 1 %}
+{%- set limits = {'git-only-runner': 2, 'faire-runner': 1, 'cache-runner': 1,
+                  'sensitive-runner': heavy, 'preproc-runner': heavy} %}
+{%- set total = namespace(n=0) %}
+{%- for role in roles %}{% set total.n = total.n + limits[role] %}{% endfor %}
+concurrent = {{ total.n }}
 {% for role in roles %}
 {%- set r = table[role] %}
+{%- set mode = 'slurm' if apptainer_slurm and role not in host_only else 'noslurm' %}
 {%- set binds = r['volumes'] | list %}
 {%- if role == 'cache-runner' %}{% set binds = binds + [cache_store] %}
 {%- elif role != 'git-only-runner' %}{% set binds = binds + [cache_store ~ ':' ~ cache_store ~ ':ro'] %}{% endif %}
@@ -22,9 +33,7 @@ concurrent = 4
   executor = "custom"
   cache_dir = "{{ apptainer_workdir }}/cache/apptainer"
   request_concurrency = 4
-{%- if role == 'cache-runner' %}
-  limit = 1
-{%- endif %}
+  limit = {{ limits[role] }}
   environment = [
     "CI_WS={{ apptainer_workdir }}/workspace",
     "APPTAINER_EXEC_OPTIONS=--bind {{ binds | join(',') }}",

@@ -58,5 +58,7 @@ concurrent = {{ total.n }}
     cleanup_exec_timeout = 200
     graceful_kill_timeout = 200
     force_kill_timeout = 200
+    allowed_images = ["ghcr.io/neurofedr8/faire", "ghcr.io/neurofedr8/faire:*",
+                      "ghcr.io/neurofedr8/faire-bids", "ghcr.io/neurofedr8/faire-bids:*"]
 
 {% endfor %}

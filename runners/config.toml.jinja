@@ -28,7 +28,9 @@ concurrent = 4
 {%- endif %}
   ]
   [runners.docker]
-    image = "alpine:3"
+    image = "ghcr.io/neurofedr8/faire"
+    allowed_images = ["ghcr.io/neurofedr8/faire", "ghcr.io/neurofedr8/faire:*",
+                      "ghcr.io/neurofedr8/faire-bids", "ghcr.io/neurofedr8/faire-bids:*"]
     privileged = false
 {%- if r['apptainer'] %}
     devices = ["/dev/fuse"]

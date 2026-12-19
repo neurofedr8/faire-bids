@@ -87,7 +87,7 @@ Checks run once nothing is due, and a check with `faire-after` waits for the one
 ```mermaid
 flowchart LR
     comp[completeness] --> merge
-    bv["bids-validator<br/>git part, git-only-runner"] --> bvf["bids-validator-full<br/>annexed content, sensitive-runner"] --> merge
+    bv["bids-validator<br/>git part, git-only-runner"] --> bvf["bids-validator-full<br/>annexed content, preproc-runner"] --> merge
     fb["forbids<br/>needs .forbids"] --> merge
     mine["study checks"] --> merge
     merge{{"all blocking checks passed?"}} -- yes --> appr[approval, faire merge]
@@ -95,9 +95,9 @@ flowchart LR
 
 | Check | Level | Stage | What it verifies | Runner |
 |---|---|---|---|---|
-| `completeness` | blocking, built in | collection | every stream of a `session_sets` entry has arrived or was marked missing (`faire mark`) | git |
+| `completeness` | blocking, built in | collection | every stream of a `session_sets` entry has arrived or was marked missing (`faire mark`) | git-only |
 | `bids-validator` | blocking | collection, release | first pass on the git part: `--ignoreNiftiHeaders`, with `.faire/bids-validator.json` (tolerates missing `scans.tsv` columns and not-yet-fetched `events.tsv`) | git-only |
-| `bids-validator-full` | blocking | collection, after `bids-validator` | second pass on the session's annexed content (NIfTI headers, `events.tsv`); `.faire/bids-validator-full.json` no longer ignores missing events: a functional run needs its events to merge | sensitive |
+| `bids-validator-full` | blocking | collection, after `bids-validator` | second pass on the session's annexed content (NIfTI headers, `events.tsv`); `.faire/bids-validator-full.json` no longer ignores missing events: a functional run needs its events to merge; runs on the de-identified session | preproc |
 | `forbids` | blocking (advisory on pilots) | collection | series and sidecar values of anat, func, dwi, swi, fmap, eeg and meg match the protocol learned from pilots | git-only |
 
 - **forbids** is dormant until `.forbids` is merged into `base`. `forbids init` runs after each

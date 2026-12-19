@@ -18,8 +18,8 @@ the CI variables `FAIRE_GIT_RUNNER` and `FAIRE_DATA_RUNNER`, which the templates
 |---|---|---|
 | `git-only-runner` | faire's git jobs (`faire-plan`, `update`, `status`, `merge`, ...), `forbids-init`, `forbids`, the `bids-validator` checks | git only |
 | `faire-runner` | sync, release, tag, verify | every storage it copies or checks |
-| `sensitive-runner` | conversions of `bids`, defacing, `bids-validator-full` | the sensitive sourcedata |
-| `preproc-runner` | derivative rules, MRIQC included | defaced raw BIDS and derivatives |
+| `sensitive-runner` | conversions of `bids`, defacing | the sensitive sourcedata |
+| `preproc-runner` | derivative rules, MRIQC included, `bids-validator-full` | defaced raw BIDS and derivatives |
 
 One runner can hold several tags, e.g. all four on a single machine. To change one study's
 tag, edit `.datalad/config` on the dataset's `base` branch: `update` carries it to the

@@ -117,7 +117,21 @@
 	faire-sbatch = --cpus-per-task 1 --mem 2G
 {%- endif %}
 {%- if dicom_stream %}
-# Defacing of the anatomical images heudiconv wrote, in place.
+# Gradient non-linearity unwarping of the images heudiconv tagged `rec-ND` (not corrected by the
+# scanner), of every datatype. The output sits next to each input with `rec-gradunwarp`. Before
+# the defacing, which then also covers the unwarped anatomical images.
+[datalad "containers.gradunwarp"]
+	image = code/containers/images/gradunwarp.sif
+	cmdexec = apptainer run --no-home --cleanenv {img} {cmd}
+	faire-sourcedata = .
+	faire-input = sub-{subject}{{ ses }}/*/*_rec-ND_*.nii.gz
+	faire-output = sub-{subject}{{ ses }}/*/*_rec-gradunwarp_*
+	faire-after = heudiconv
+	faire-cmd = --gradfile {{ gradunwarp_gradfile }} -q subject={subject}{{ ' -q session={session}' if session }} -q reconstruction=ND ./
+	faire-runner = sensitive-runner
+	faire-sbatch = --cpus-per-task 4 --mem 8G
+	faire-timeout = 4h
+# Defacing of the anatomical images heudiconv wrote and gradunwarp corrected, in place.
 [datalad "containers.deface"]
 	image = code/containers/images/skullduggery.sif
 	cmdexec = apptainer run --no-home --cleanenv --env TEMPLATEFLOW_HOME=/root/.cache/templateflow --env MPLCONFIGDIR=/root/.cache/matplotlib --bind /tmp:/root/.cache {img} {cmd}
@@ -126,6 +140,7 @@
 	faire-output = sub-{subject}{{ ses }}/anat/*.nii.gz
 	faire-output = sub-{subject}{{ ses }}/anat
 	faire-after = heudiconv
+	faire-after = gradunwarp
 	faire-cmd = ./ --participant-label {subject}{{ ' --session-label {session}' if session }} --report-dir work/reports --datalad
 	faire-artifact = work/reports/sub-{subject}*.html
 	faire-artifact = work/reports/sub-{subject}/figures

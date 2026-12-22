@@ -62,7 +62,7 @@ flowchart TD
     end
     dicoms -. "push: update opens or updates the session" .-> rsession
     beh -. "push: update opens or updates the session" .-> rsession
-    dicoms -- "heudiconv, then deface (skullduggery), anonymize dates" --> rsession
+    dicoms -- "heudiconv, gradunwarp, then deface (skullduggery), anonymize dates" --> rsession
     beh -- "beh2bids (after heudiconv)" --> rsession
 
     subgraph fmriprep ["derivatives/fmriprep"]
@@ -100,7 +100,7 @@ flowchart TD
     dicoms -. "push: update opens or updates the session" .-> rsession
     ephys -- "mieeg2bids (MNE-BIDS)" --> rsession
     beh -- beh2bids --> rsession
-    dicoms -- "heudiconv, then deface (skullduggery), anonymize dates" --> rsession
+    dicoms -- "heudiconv, gradunwarp, then deface (skullduggery), anonymize dates" --> rsession
 
     subgraph smriprep ["derivatives/smriprep"]
         ssession["convert/#60;sample#62;"] -- "bids-validator, review, faire merge" --> sdev[dev]

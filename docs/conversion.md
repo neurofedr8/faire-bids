@@ -24,6 +24,7 @@ flowchart LR
         p2b[phys2bids]
         e2b[eye2bids]
         b2b[beh2bids]
+        gru[gradunwarp]
         def[deface]
         ano[anonymize]
     end
@@ -33,7 +34,8 @@ flowchart LR
     phy --> p2b
     eye --> e2b
     beh --> b2b
-    heu --> p2b & e2b & b2b & def
+    heu --> p2b & e2b & b2b & gru
+    gru --> def
     heu & mie --> ano
     conv --> checks{{"checks: completeness, bids-validator, bids-validator-full, forbids, study checks"}}
     checks -- blocking checks pass --> review[human approval]
@@ -58,11 +60,12 @@ absent.
 | 2 | `phys2bids` | physio stream | `*_physio.*` next to the BOLD runs | phys2bids |
 | 2 | `eye2bids` | eye-tracking stream (`*.edf`) | `func/*_recording-eye*_physio.*` | eye2bids, metadata `.faire/eye2bids_metadata.yml` |
 | 2 | `beh2bids` | behavioral stream | `func/*_events.*`, `beh/` | study script of the collection |
-| 2 | `deface` | the session's `anat/*.nii.gz`, in place | same files, defaced | skullduggery |
+| 2 | `gradunwarp` | the session's images tagged `rec-ND` (every datatype) | the same images with `rec-gradunwarp`, next to them | gradunwarp-bids, coefficients `gradunwarp_gradfile` |
+| 3 | `deface` | the session's `anat/*.nii.gz`, in place | same files, defaced | skullduggery |
 | 3 | `anonymize` | the session's `scans.tsv` | same file | `dates.py`: `acq_time` relative to the participant's first scan (1800-01-01) |
 
 Order 1 rules read the sources only; order 2 rules run after `heudiconv` when there is a DICOM
-stream; `anonymize` runs after `heudiconv` and `mieeg2bids`, so it sees every row added to
+stream; `deface` runs after `gradunwarp` too, to cover the unwarped images; `anonymize` runs after `heudiconv` and `mieeg2bids`, so it sees every row added to
 `scans.tsv`.
 
 Constraints worth knowing:

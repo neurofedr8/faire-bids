@@ -26,6 +26,7 @@ Raw BIDS dataset converted by faire from the sourcedata streams in `sourcedata/`
 {%- if beh_stream %}
 | `beh2bids` | `{{ beh_stream }}` | `sub-*{{ ses }}/func/*_events.*`, `sub-*{{ ses }}/beh` |
 {%- endif %}
+| `gradunwarp` | this dataset | `sub-*{{ ses }}/*/*_rec-gradunwarp_*` (next to the `rec-ND` inputs) |
 | `deface` | this dataset | `sub-*{{ ses }}/anat` (in place) |
 
 The bids-validator check blocks the merge of a session and the release.

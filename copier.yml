@@ -74,6 +74,11 @@ dicom_stream:
   default: dicoms
   help: Stream holding the DICOMs converted by heudiconv (empty for none)
   when: "{{ kind == 'bids' }}"
+gradunwarp_gradfile:
+  type: str
+  default: code/containers/TODO/scanner.grad
+  help: Gradient coefficient file (.grad) of the scanner for gradunwarp, a path inside the container collection
+  when: "{{ kind == 'bids' and dicom_stream }}"
 physio_stream:
   type: str
   default: physio

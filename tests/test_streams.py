@@ -20,4 +20,5 @@ def test_rules(tmp_path, streams):
     templates.merge(ds, rendered)
     rules, _ = load(ds)  # refuses `faire-after` naming a rule that is not there
     assert all(all(rule.sources) for rule in rules.values())
-    assert ("heudiconv" in rules) == ("dicom_stream" in streams) == ("gradunwarp" in rules) == ("deface" in rules) == ("anonymize" in rules)
+    assert (("heudiconv" in rules) == ("dicom_stream" in streams) == ("gradunwarp" in rules)
+            == ("deface" in rules) == ("anonymize" in rules))

@@ -19,6 +19,7 @@ REMOTES = {
     "git-only-runner": "",
 }
 ROLES = ["sensitive-runner", "preproc-runner", "cache-runner", "faire-runner", "git-only-runner"]
+HOST_ONLY = ("git-only-runner", "faire-runner", "cache-runner")
 # role: protected, runs Apptainer, volumes of the docker executor
 EXPECTED = {
     "sensitive-runner": (True, True, ["/o:/o", "/s:/s", "/c:/c:ro"]),
@@ -91,8 +92,10 @@ def test_apptainer_config(tmp_path, platform, slurm):
     docker = tomllib.loads((tmp_path / "host" / "config.toml").read_text())["runners"]
     assert [e["name"] for e in config] == [e["name"] for e in docker]
     assert [e["token"] for e in config] == [e["token"] for e in docker]
-    mode = "slurm" if slurm else "noslurm"
     for entry in config:
+        role = entry["name"].split("@")[0]
+        # the light runners stay on the host whatever `apptainer_slurm` says
+        mode = "slurm" if slurm and role not in HOST_ONLY else "noslurm"
         assert entry["executor"] == "custom"
         assert entry["custom"]["run_args"] == ["apptainer", mode]
         assert entry["custom"]["run_exec"].endswith("/src/run.sh")

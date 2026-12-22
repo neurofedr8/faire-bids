@@ -1,7 +1,8 @@
 """The `runners` kind: the deployment files of one host, run through `faire runners`."""
 
-import pytest
 import tomllib
+
+import pytest
 import yaml
 from click.testing import CliRunner
 from faire import cli

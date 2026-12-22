@@ -132,10 +132,11 @@
 	faire-runner = sensitive-runner
 	faire-sbatch = --cpus-per-task 4 --mem 8G
 	faire-timeout = 4h
-# Defacing of the anatomical images heudiconv wrote and gradunwarp corrected, in place.
+# Defacing of the anatomical images heudiconv wrote and gradunwarp corrected, in place. The
+# container's home is /root, the host's /tmp, whoever runs it (the host user's home is not in it).
 [datalad "containers.deface"]
 	image = code/containers/images/skullduggery.sif
-	cmdexec = apptainer run --no-home --cleanenv --env TEMPLATEFLOW_HOME=/root/.cache/templateflow --env MPLCONFIGDIR=/root/.cache/matplotlib --bind /tmp:/root/.cache {img} {cmd}
+	cmdexec = apptainer run --home /tmp:/root --cleanenv --env TEMPLATEFLOW_HOME=/root/templateflow --env MPLCONFIGDIR=/root/matplotlib {img} {cmd}
 	faire-sourcedata = .
 	faire-input = sub-{subject}{{ ses }}/anat/*.nii.gz
 	faire-output = sub-{subject}{{ ses }}/anat/*.nii.gz

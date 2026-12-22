@@ -66,6 +66,9 @@ def session_rules(session: str) -> dict[str, list[str]]:
             for s in STREAMS if STREAM_SESSION[s] == session for r in RULES[s]}
 
 
+# Rules planned for every session of their stream but with nothing to do on the sample: the
+# gradient unwarping reads the `rec-ND` images, which the phantom (scanner-corrected) has not.
+NO_INPUTS = ("gradunwarp",)
 MAX_WAVES = 5
 
 
@@ -94,11 +97,20 @@ def git(path: Path, *args: str) -> str:
 
 @pytest.fixture(scope="module")
 def study(tmp_path_factory):
-    """Root directory of the test study, and its fake platform."""
+    """Root directory of the test study, and its fake platform. The platform's repositories are
+    local paths (`origin` of every clone): bound into the containers, whose `/tmp` is their own,
+    so that a rule fetching `origin` (`anonymize`) reaches them as it reaches a URL in CI."""
     from faire.platform.fake import FakePlatform
 
     root = tmp_path_factory.mktemp("study")
-    return root, FakePlatform(root / "platform", group=GROUP)
+    platform = FakePlatform(root / "platform", group=GROUP)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("APPTAINER_BIND", str(root / "platform"))
+        # an identity for the commits git-annex makes in the containers (a CI job has one)
+        for who in ("AUTHOR", "COMMITTER"):
+            patch.setenv(f"APPTAINERENV_GIT_{who}_NAME", "faire-bids tests")
+            patch.setenv(f"APPTAINERENV_GIT_{who}_EMAIL", "tests@example.org")
+        yield root, platform
 
 
 @pytest.fixture(scope="module")
@@ -154,6 +166,10 @@ def run_waves(work: Path) -> list[str]:
                     f"rule {task['rule']} failed on {task['sample']}:\n"
                     + "".join(f"  {line}\n" for line in errors)
                     + f"full output:\n{result.stdout}{result.stderr}")
+                if task["rule"] in NO_INPUTS and result.stdout.strip().endswith(": no-inputs"):
+                    done.add(task["id"])
+                    pending.remove(task)
+                    continue
                 # a planned task must run (not end as no-inputs or up-to-date)
                 assert result.stdout.strip().endswith(": ran"), (
                     f"rule {task['rule']} did not run on {task['sample']}: {result.stdout}")

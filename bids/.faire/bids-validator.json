@@ -5,7 +5,8 @@
     {"code": "TSV_COLUMN_MISSING", "location": "**_events.tsv"},
     {"code": "SCANS_FILENAME_NOT_MATCH_DATASET"},
     {"code": "FILE_READ", "location": "**_scans.tsv"},
-    {"code": "FILE_READ", "location": "**_events.tsv"}
+    {"code": "FILE_READ", "location": "**_events.tsv"},
+    {"code": "INVALID_GZIP", "location": "**.tsv.gz"}
   ],
   "warning": [
     {"code": "SIDECAR_KEY_REQUIRED", "subCode": "Units"},

@@ -138,6 +138,7 @@ Set on the root group, under *Settings > CI/CD > Variables*.
 | `FAIRE_GITLAB_TOKEN` | always | the access token, masked |
 | `FAIRE_IMAGE` | always | `ghcr.io/neurofedr8/faire-bids:latest` |
 | `FS_LICENSE` | fmriprep, smriprep, qsiprep, qsirecon, aslprep, nibabies | variable of type **File** holding the [FreeSurfer license](https://surfer.nmr.mgh.harvard.edu/registration.html) |
+| `DAYSBACK` | ephys stream | days `mieeg2bids --anonymize` shifts recording dates back by; **masked and protected** (GitLab masks only values of 8 characters or more) |
 | `HF_TOKEN` | Hugging Face release | token with write access to the organisation |
 | `FAIRE_GIT_RUNNER` | optional | overrides `git-only-runner`; empty leaves the jobs untagged |
 | `FAIRE_DATA_RUNNER` | optional | overrides `faire-runner`; empty leaves the jobs untagged |

@@ -84,7 +84,8 @@
 {%- endif %}
 {%- if ephys_stream %}
 # MEG, EEG and iEEG recordings of one stream to BIDS (MNE-BIDS): the session's files, and the
-# subject's row of participants.tsv.
+# subject's row of participants.tsv. Dates are shifted back by $DAYSBACK days (`--anonymize`), a
+# masked and protected CI/CD variable: unset, the rule fails.
 [datalad "containers.mieeg2bids"]
 	image = code/containers/images/mieeg2bids.sif
 	cmdexec = apptainer exec -e {img} {cmd}
@@ -94,7 +95,7 @@
 	faire-output = sub-{subject}{{ ses }}/eeg
 	faire-output = sub-{subject}{{ ses }}/ieeg
 	faire-output = participants.tsv
-	faire-cmd = mieeg2bids convert --regex '^sub-(?P<subject>{subject}){% if session %}/ses-(?P<session>{session}){% endif %}/(?P<task>[a-z]+)_raw\\.fif$' {inputs}/..{{ '/..' if session }} .
+	faire-cmd = mieeg2bids convert --regex '^sub-(?P<subject>{subject}){% if session %}/ses-(?P<session>{session}){% endif %}/(?P<task>[a-z]+)_raw\\.fif$' {inputs}/..{{ '/..' if session }} . --anonymize $DAYSBACK
 	faire-runner = sensitive-runner
 	faire-sbatch = --cpus-per-task 2 --mem 8G
 	faire-timeout = 4h

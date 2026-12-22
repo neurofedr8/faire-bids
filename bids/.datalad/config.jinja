@@ -23,7 +23,7 @@
 [faire "collection.repronim"]
 	url = https://github.com/ReproNim/containers
 	path = code/repronim_containers
-	revision = 1.20260903.0
+	revision = 1.20261217.0
 {%- if dicom_stream %}
 # DICOM to BIDS, one session of the stream. heudiconv also writes the top-level files it lacks:
 # participants.tsv, CHANGES and task JSONs; dataset_description.json and README ship with the
@@ -43,7 +43,7 @@
 {%- if physio_stream %}
 # Physiological recordings to BIDS, next to the BOLD runs heudiconv wrote.
 [datalad "containers.phys2bids"]
-	image = code/repronim_containers/images/bids/bids-bidsphysio--21.06.24.sif
+	image = code/repronim_containers/images/bids/bids-phys2bids--2.12.0.sif
 	cmdexec = apptainer exec -e {img} {cmd}
 	faire-sourcedata = {{ physio_stream }}
 	faire-input = sourcedata/{{ physio_stream }}/*/sub-{subject}{{ ses }}/*

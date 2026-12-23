@@ -91,7 +91,7 @@ eyetrack_stream:
   when: "{{ kind == 'bids' }}"
 eye2bids_metadata:
   type: str
-  default: code/containers/TODO/eye2bids_metadata.yml
+  default: .faire/eye2bids_metadata.yml
   help: eye2bids metadata file, a path inside the container collection
   when: "{{ kind == 'bids' and eyetrack_stream }}"
 mrs_stream:

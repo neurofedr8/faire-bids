@@ -70,10 +70,14 @@ def session_rules(session: str) -> dict[str, list[str]]:
 # gradient unwarping reads the `rec-ND` images, which the phantom (scanner-corrected) has not.
 NO_INPUTS = ("gradunwarp",)
 MAX_WAVES = 5
+# A study keeps this in a masked CI/CD variable (`mieeg2bids --anonymize $MIEEG2BIDS_DAYSBACK`);
+# the rule fails without it. Large enough to give dates before 1925.
+DAYSBACK = "33000"
 
 
 def faire(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-    result = subprocess.run(["faire", *args], cwd=cwd, capture_output=True, text=True)
+    env = {**os.environ, "MIEEG2BIDS_DAYSBACK": DAYSBACK}
+    result = subprocess.run(["faire", *args], cwd=cwd, capture_output=True, text=True, env=env)
     if check:
         assert result.returncode == 0, (
             f"`faire {' '.join(args)}` failed in {cwd}:\n{result.stdout}{result.stderr}")

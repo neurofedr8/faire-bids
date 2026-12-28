@@ -1,5 +1,7 @@
 """The `runners` kind: the deployment files of one host, run through `faire runners`."""
 
+import os
+import subprocess
 import tomllib
 
 import pytest
@@ -106,3 +108,27 @@ def test_apptainer_config(tmp_path, platform, slurm):
     assert by_role["cache-runner"]["limit"] == 1
     for e in config:
         assert any(v.startswith("FAIRE_ENABLE_REMOTES=") for v in e["environment"])
+
+
+@pytest.mark.parametrize("roles, stores", [
+    (ROLES, ["/o", "/s", "/c"]),
+    (["preproc-runner"], ["/o", "/c:/c:ro"]),
+    (["git-only-runner"], []),
+])
+def test_start_script_binds(tmp_path, platform, roles, stores):
+    workdir = tmp_path / "work"
+    result = run(tmp_path / "host", roles, "--data", f"apptainer_workdir={workdir}")
+    assert result.exit_code == 0, result.output
+    # stand-ins for the host: SLURM's directories, and an apptainer that prints its arguments
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "apptainer").write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+    (fake / "apptainer").chmod(0o755)
+    env = {"PATH": f"{fake}:{os.environ['PATH']}", "SLURM_BIN_DIR": str(fake),
+           "SLURM_LIB_DIR": str(fake), "SLURM_CONF_DIR": str(fake)}
+    script = tmp_path / "host" / "start_runner_slurm_apptainer.sh"
+    args = subprocess.run(["bash", str(script)], env=env, check=True, capture_output=True,
+                          text=True).stdout.splitlines()
+    binds = [b for a, b in zip(args, args[1:]) if a == "-B"]
+    assert str(workdir) in binds and (workdir / "workspace").is_dir()
+    assert [b for b in binds if b.startswith(("/o", "/s", "/c"))] == stores

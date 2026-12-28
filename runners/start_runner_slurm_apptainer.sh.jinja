@@ -52,9 +52,26 @@ bins=()
 for b in sbatch srun squeue scancel; do
   [ -e "$SLURM_BIN_DIR/$b" ] && bins+=("$SLURM_BIN_DIR/$b")
 done
-[ ${#bins[@]} -gt 0 ] && binds+=(-B "$(IFS=,; echo "${bins[*]}")")
+[ {% raw %}${#bins[@]}{% endraw %} -gt 0 ] && binds+=(-B "$(IFS=,; echo "${bins[*]}")")
 [ -n "${SLURM_LIB_DIR:-}" ] && binds+=(-B "$SLURM_LIB_DIR/")
 [ -n "$munge_lib" ] && binds+=(-B "$munge_lib")
+
+# The paths of config.apptainer.toml must exist in this container too: the jobs' workspace and
+# cache, then the stores of the roles served here
+workdir="{{ apptainer_workdir }}"
+mkdir -p "$workdir/workspace" "$workdir/cache/apptainer"
+binds+=(-B "$workdir")
+{%- if 'sensitive-runner' in roles or 'preproc-runner' in roles or 'faire-runner' in roles %}
+binds+=(-B "{{ open_store }}")
+{%- endif %}
+{%- if 'sensitive-runner' in roles or 'faire-runner' in roles %}
+binds+=(-B "{{ sensitive_store }}")
+{%- endif %}
+{%- if 'cache-runner' in roles %}
+binds+=(-B "{{ cache_store }}")
+{%- elif roles | reject('equalto', 'git-only-runner') | list %}
+binds+=(-B "{{ cache_store }}:{{ cache_store }}:ro")
+{%- endif %}
 
 echo "SLURM bin: $SLURM_BIN_DIR | lib: ${SLURM_LIB_DIR:-none} | conf: ${SLURM_CONF_DIR:-none} | munge: ${munge_lib:-none}" >&2
 

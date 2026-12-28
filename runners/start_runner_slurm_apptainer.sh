@@ -26,7 +26,9 @@ fi
 if [ -z "${SLURM_CONF_DIR:-}" ]; then
   conf="${SLURM_CONF:-}"
   if [ -z "$conf" ] && command -v scontrol >/dev/null; then
-    conf="$(scontrol show config 2>/dev/null | awk -F'= *' '/^SLURM_CONF/{print $2; exit}')"
+    # awk reads to EOF: exiting early would SIGPIPE scontrol and, under
+    # pipefail, silently end the script
+    conf="$(scontrol show config 2>/dev/null | awk -F'= *' '/^SLURM_CONF/ && !seen {print $2; seen=1}')"
   fi
   if [ -n "$conf" ] && [ -e "$conf" ]; then
     SLURM_CONF_DIR="$(dirname "$(readlink -f "$conf")")"
@@ -38,7 +40,7 @@ if [ -z "${SLURM_CONF_DIR:-}" ]; then
 fi
 
 # --- munge ------------------------------------------------------------------
-munge_lib="$(ldconfig -p 2>/dev/null | awk '/libmunge\.so\.2 /{print $NF; exit}')"
+munge_lib="$(ldconfig -p 2>/dev/null | awk '/libmunge\.so\.2 / && !seen {print $NF; seen=1}')"
 [ -n "$munge_lib" ] || for f in /usr/lib64/libmunge.so.2 /usr/lib/x86_64-linux-gnu/libmunge.so.2; do
   [ -e "$f" ] && { munge_lib="$f"; break; }
 done

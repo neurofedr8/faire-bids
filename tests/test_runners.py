@@ -96,7 +96,7 @@ def test_apptainer_config(tmp_path, platform, slurm):
     for entry in config:
         role = entry["name"].split("@")[0]
         # the light runners stay on the host whatever `apptainer_slurm` says
-        mode = "slurm" if slurm and role not in HOST_ONLY else "noslurm"
+        mode = "useslurm" if slurm and role not in HOST_ONLY else "noslurm"
         assert entry["executor"] == "custom"
         assert entry["custom"]["run_args"] == ["apptainer", mode]
         assert entry["custom"]["run_exec"].endswith("/src/run.sh")

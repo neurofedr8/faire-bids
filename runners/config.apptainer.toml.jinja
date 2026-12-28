@@ -22,7 +22,7 @@
 concurrent = {{ total.n }}
 {% for role in roles %}
 {%- set r = table[role] %}
-{%- set mode = 'slurm' if apptainer_slurm and role not in host_only else 'noslurm' %}
+{%- set mode = 'useslurm' if apptainer_slurm and role not in host_only else 'noslurm' %}
 {%- set binds = r['volumes'] | list %}
 {%- if role == 'cache-runner' %}{% set binds = binds + [cache_store] %}
 {%- elif role != 'git-only-runner' %}{% set binds = binds + [cache_store ~ ':' ~ cache_store ~ ':ro'] %}{% endif %}

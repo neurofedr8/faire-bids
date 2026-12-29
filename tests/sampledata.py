@@ -8,6 +8,7 @@ headers), read from `DATA` and not part of the repository; the other streams are
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import os
 import shutil
 from pathlib import Path
@@ -91,8 +92,10 @@ def ephys(dest: Path, subject: str, session: str) -> None:
     t = np.arange(rate * seconds) / rate
     data = np.stack([20e-6 * np.sin(2 * np.pi * 10 * t + i) for i in range(2)])
     info = mne.create_info(["Fz", "Cz"], rate, "eeg")
-    mne.io.RawArray(data, info, verbose="error").save(dest / f"{TASK}_raw.fif",
-                                                       verbose="error")
+    raw = mne.io.RawArray(data, info, verbose="error")
+    # dated, as acquisition systems do: `anonymize` needs a date in scans.tsv to rewrite
+    raw.set_meas_date(dt.datetime(2024, 1, 15, 10, tzinfo=dt.UTC))
+    raw.save(dest / f"{TASK}_raw.fif", verbose="error")
 
 
 def beh(dest: Path, subject: str, session: str) -> None:

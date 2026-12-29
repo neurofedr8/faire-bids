@@ -3,6 +3,7 @@
 import os
 import subprocess
 import tomllib
+from itertools import pairwise
 
 import pytest
 import yaml
@@ -129,6 +130,6 @@ def test_start_script_binds(tmp_path, platform, roles, stores):
     script = tmp_path / "host" / "start_runner_slurm_apptainer.sh"
     args = subprocess.run(["bash", str(script)], env=env, check=True, capture_output=True,
                           text=True).stdout.splitlines()
-    binds = [b for a, b in zip(args, args[1:]) if a == "-B"]
+    binds = [b for a, b in pairwise(args) if a == "-B"]
     assert str(workdir) in binds and (workdir / "workspace").is_dir()
     assert [b for b in binds if b.startswith(("/o", "/s", "/c"))] == stores

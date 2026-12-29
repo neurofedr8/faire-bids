@@ -39,7 +39,7 @@ STREAM_SESSION = {"dicoms": "01", "physio": "01", "beh": "01",
 STREAMS = tuple(os.environ.get("FAIRE_BIDS_TEST_STREAMS", "dicoms,physio,ephys,beh").split(","))
 SESSIONS = sorted({STREAM_SESSION[s] for s in STREAMS})
 RULES = {"dicoms": ("heudiconv", "deface", "anonymize"), "physio": ("phys2bids",),
-         "ephys": ("mieeg2bids",), "beh": ("beh2bids",)}
+         "ephys": ("mieeg2bids", "anonymize"), "beh": ("beh2bids",)}
 
 
 def branch(session: str) -> str:
@@ -101,15 +101,19 @@ def git(path: Path, *args: str) -> str:
 
 @pytest.fixture(scope="module")
 def study(tmp_path_factory):
-    """Root directory of the test study, and its fake platform. The platform's repositories are
-    local paths (`origin` of every clone): bound into the containers, whose `/tmp` is their own,
-    so that a rule fetching `origin` (`anonymize`) reaches them as it reaches a URL in CI."""
+    """Root directory of the test study, and its fake platform. The platform's repositories
+    (`origin` of every clone) and the RIA stores are local paths: bound into the containers, whose
+    `/tmp` is their own, so that a rule fetching from them (`anonymize`) reaches them as it
+    reaches URLs in CI."""
     from faire.platform.fake import FakePlatform
 
     root = tmp_path_factory.mktemp("study")
     platform = FakePlatform(root / "platform", group=GROUP)
     with pytest.MonkeyPatch.context() as patch:
-        patch.setenv("APPTAINER_BIND", str(root / "platform"))
+        shared = [root / name for name in ("platform", "ria", "sensitive-ria")]
+        for path in shared:  # a bind needs its source to exist
+            path.mkdir(exist_ok=True)
+        patch.setenv("APPTAINER_BIND", ",".join(map(str, shared)))
         # an identity for the commits git-annex makes in the containers (a CI job has one)
         for who in ("AUTHOR", "COMMITTER"):
             patch.setenv(f"APPTAINERENV_GIT_{who}_NAME", "faire-bids tests")

@@ -36,7 +36,9 @@ concurrent = {{ total.n }}
   limit = {{ limits[role] }}
   environment = [
     "CI_WS={{ apptainer_workdir }}/workspace",
+{%- if binds %}
     "APPTAINER_EXEC_OPTIONS=--bind {{ binds | join(',') }}",
+{%- endif %}
     "FAIRE_ENABLE_REMOTES={{ r['remotes'] }}",
 {%- if role != 'git-only-runner' %}
     "FAIRE_COLLECTION_CACHE=ria+file://{{ cache_store }}",

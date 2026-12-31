@@ -107,6 +107,9 @@ def test_apptainer_config(tmp_path, platform, slurm):
     assert "APPTAINER_EXEC_OPTIONS=--bind /o,/s,/c:/c:ro" in by_role["faire-runner"]["environment"]
     assert "APPTAINER_EXEC_OPTIONS=--bind /c" in by_role["cache-runner"]["environment"]
     assert by_role["cache-runner"]["limit"] == 1
+    # nothing to bind: no variable, as a bare `--bind` would take the image as its argument
+    assert not [v for v in by_role["git-only-runner"]["environment"]
+                if v.startswith("APPTAINER_EXEC_OPTIONS")]
     for e in config:
         assert any(v.startswith("FAIRE_ENABLE_REMOTES=") for v in e["environment"])
 

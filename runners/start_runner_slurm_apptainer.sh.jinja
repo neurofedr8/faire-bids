@@ -31,7 +31,7 @@ if [ -z "${SLURM_CONF_DIR:-}" ]; then
     conf="$(scontrol show config 2>/dev/null | awk -F'= *' '/^SLURM_CONF/ && !seen {print $2; seen=1}')"
   fi
   if [ -n "$conf" ] && [ -e "$conf" ]; then
-    SLURM_CONF_DIR="$(dirname "$(readlink -f "$conf")")"
+    SLURM_CONF_DIR="$(dirname "$conf")"
   else
     for d in /etc/slurm /etc/slurm-llnl "$SLURM_PREFIX/etc"; do
       [ -d "$d" ] && { SLURM_CONF_DIR="$d"; break; }
@@ -45,32 +45,78 @@ munge_lib="$(ldconfig -p 2>/dev/null | awk '/libmunge\.so\.2 / && !seen {print $
   [ -e "$f" ] && { munge_lib="$f"; break; }
 done
 
-binds=(-B /etc/passwd -B /etc/group)
-[ -n "${SLURM_CONF_DIR:-}" ] && binds+=(-B "$SLURM_CONF_DIR/")
-[ -d /run/munge ] && binds+=(-B /run/munge/)
-bins=()
+# --- binds ------------------------------------------------------------------
+# A path is bound under its own name and, when a symlink is anywhere in it, under the
+# resolved one too
+binds=()
+bound=" "
+bind_once() {  # SPEC
+  case "$bound" in *" $1 "*) return 0 ;; esac
+  bound+="$1 "
+  binds+=(-B "$1")
+}
+add_bind() {  # PATH [ro]
+  local path="${1%/}" opt="${2:+:$2}" real
+  real="$(readlink -f "$path" || true)"
+  bind_once "$path:$path$opt"
+  if [ -n "$real" ] && [ "$real" != "$path" ]; then bind_once "$real:$real$opt"; fi
+}
+# symlinks of a bound directory that lead out of it: bind every step of the way
+add_link_targets() {  # DIR
+  local dir="${1%/}" link hop target n
+  for link in "$dir"/*; do
+    hop="$link"
+    for n in 1 2 3 4 5 6 7 8; do
+      [ -L "$hop" ] || break
+      target="$(readlink "$hop")"
+      case "$target" in /*) ;; *) target="$(dirname "$hop")/$target" ;; esac
+      hop="$(realpath -ms "$target")"
+      case "$hop" in "$dir"/*) continue ;; esac
+      if [ -e "$hop" ]; then add_bind "$hop"; fi
+    done
+  done
+}
+
+add_bind /etc/passwd
+add_bind /etc/group
+if [ -n "${SLURM_CONF_DIR:-}" ]; then
+  add_bind "$SLURM_CONF_DIR"
+  add_link_targets "$SLURM_CONF_DIR"
+  # tell the client where its config is, or it looks for one through DNS
+  conf="${conf:-$SLURM_CONF_DIR/slurm.conf}"
+  if [ -e "$conf" ]; then export APPTAINERENV_SLURM_CONF="$conf"; fi
+fi
+if [ -d /run/munge ]; then add_bind /run/munge; fi
 for b in sbatch srun squeue scancel; do
-  [ -e "$SLURM_BIN_DIR/$b" ] && bins+=("$SLURM_BIN_DIR/$b")
+  [ -e "$SLURM_BIN_DIR/$b" ] || continue
+  add_bind "$SLURM_BIN_DIR/$b"
+  # also where PATH finds it, if that is a link to the same binary
+  found="$(command -v "$b" || true)"
+  if [ -n "$found" ] && [ "$(readlink -f "$found")" = "$(readlink -f "$SLURM_BIN_DIR/$b")" ]; then
+    add_bind "$found"
+  fi
 done
-[ {% raw %}${#bins[@]}{% endraw %} -gt 0 ] && binds+=(-B "$(IFS=,; echo "${bins[*]}")")
-[ -n "${SLURM_LIB_DIR:-}" ] && binds+=(-B "$SLURM_LIB_DIR/")
-[ -n "$munge_lib" ] && binds+=(-B "$munge_lib")
+if [ -n "${SLURM_LIB_DIR:-}" ]; then
+  add_bind "$SLURM_LIB_DIR"
+  add_link_targets "$SLURM_LIB_DIR"
+fi
+if [ -n "$munge_lib" ]; then add_bind "$munge_lib"; fi
 
 # The paths of config.apptainer.toml must exist in this container too: the jobs' workspace and
 # cache, then the stores of the roles served here
 workdir="{{ apptainer_workdir }}"
 mkdir -p "$workdir/workspace" "$workdir/cache/apptainer"
-binds+=(-B "$workdir")
+add_bind "$workdir"
 {%- if 'sensitive-runner' in roles or 'preproc-runner' in roles or 'faire-runner' in roles %}
-binds+=(-B "{{ open_store }}")
+add_bind "{{ open_store }}"
 {%- endif %}
 {%- if 'sensitive-runner' in roles or 'faire-runner' in roles %}
-binds+=(-B "{{ sensitive_store }}")
+add_bind "{{ sensitive_store }}"
 {%- endif %}
 {%- if 'cache-runner' in roles %}
-binds+=(-B "{{ cache_store }}")
+add_bind "{{ cache_store }}"
 {%- elif roles | reject('equalto', 'git-only-runner') | list %}
-binds+=(-B "{{ cache_store }}:{{ cache_store }}:ro")
+add_bind "{{ cache_store }}" ro
 {%- endif %}
 
 echo "SLURM bin: $SLURM_BIN_DIR | lib: ${SLURM_LIB_DIR:-none} | conf: ${SLURM_CONF_DIR:-none} | munge: ${munge_lib:-none}" >&2

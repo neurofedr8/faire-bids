@@ -134,5 +134,39 @@ def test_start_script_binds(tmp_path, platform, roles, stores):
     args = subprocess.run(["bash", str(script)], env=env, check=True, capture_output=True,
                           text=True).stdout.splitlines()
     binds = [b for a, b in pairwise(args) if a == "-B"]
-    assert str(workdir) in binds and (workdir / "workspace").is_dir()
-    assert [b for b in binds if b.startswith(("/o", "/s", "/c"))] == stores
+    assert f"{workdir}:{workdir}" in binds and (workdir / "workspace").is_dir()
+    # "/o" binds /o at /o; "/c:/c:ro" is already in that form
+    assert [b for b in binds if b.startswith(("/o", "/s", "/c"))] == [
+        s if ":" in s else f"{s}:{s}" for s in stores]
+
+
+def test_start_script_follows_symlinks(tmp_path, platform):
+    real = tmp_path / "real"
+    for name in ("work", "conf", "elsewhere", "bin", "sbin", "lib"):
+        (real / name).mkdir(parents=True)
+    # a symlinked parent of the workdir, a config file linked out of its directory through
+    # a second link, and a binary that PATH finds through a link
+    (tmp_path / "link").symlink_to(real)
+    (real / "elsewhere" / "slurm.conf").write_text("")
+    (real / "elsewhere" / "middle").symlink_to("slurm.conf")
+    (real / "conf" / "slurm.conf").symlink_to("../elsewhere/middle")
+    for path, text in ((real / "sbin" / "sbatch", ""),
+                       (real / "bin" / "apptainer", 'printf "%s\\n" "$@"; env')):
+        path.write_text(f"#!/bin/sh\n{text}\n")
+        path.chmod(0o755)
+    (real / "bin" / "sbatch").symlink_to(real / "sbin" / "sbatch")
+    workdir = tmp_path / "link" / "work"
+    result = run(tmp_path / "host", ["git-only-runner"], "--data", f"apptainer_workdir={workdir}")
+    assert result.exit_code == 0, result.output
+    env = {"PATH": f"{real / 'bin'}:{os.environ['PATH']}", "SLURM_CONF_DIR": str(real / "conf"),
+           "SLURM_LIB_DIR": str(real / "lib")}
+    script = tmp_path / "host" / "start_runner_slurm_apptainer.sh"
+    out = subprocess.run(["bash", str(script)], env=env, check=True, capture_output=True,
+                         text=True).stdout.splitlines()
+    binds = [b for a, b in pairwise(out) if a == "-B"]
+    for path in (workdir, real / "work", real / "elsewhere" / "middle",
+                 real / "elsewhere" / "slurm.conf", real / "sbin" / "sbatch",
+                 real / "bin" / "sbatch"):
+        assert f"{path}:{path}" in binds
+    assert len(binds) == len(set(binds))
+    assert f"APPTAINERENV_SLURM_CONF={real / 'conf' / 'slurm.conf'}" in out
